@@ -1,0 +1,512 @@
+﻿<!DOCTYPE html>
+
+<html class="scroll-smooth" lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>LPK Libra Ngawi â€” Kursus Komputer Siap Kerja 3 Minggu</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary": "#222a3e",
+            "tertiary-container": "#384055",
+            "surface-container-highest": "#e0e3e5",
+            "secondary-fixed": "#7ffc97",
+            "primary-fixed-dim": "#b6c4ff",
+            "surface-bright": "#f7f9fb",
+            "on-tertiary-container": "#a4acc5",
+            "secondary": "#006e2d",
+            "on-tertiary-fixed": "#131b2e",
+            "surface-variant": "#e0e3e5",
+            "primary-fixed": "#dce1ff",
+            "on-tertiary": "#ffffff",
+            "surface-dim": "#d8dadc",
+            "on-primary-fixed-variant": "#264191",
+            "inverse-primary": "#b6c4ff",
+            "on-secondary-container": "#007230",
+            "secondary-container": "#7cf994",
+            "secondary-fixed-dim": "#62df7d",
+            "surface-container-low": "#f2f4f6",
+            "on-primary-fixed": "#00164e",
+            "surface": "#f7f9fb",
+            "error": "#ba1a1a",
+            "surface-container-lowest": "#ffffff",
+            "surface-container": "#eceef0",
+            "on-primary": "#ffffff",
+            "outline": "#757682",
+            "on-tertiary-fixed-variant": "#3f465c",
+            "surface-container-high": "#e6e8ea",
+            "on-surface": "#191c1e",
+            "on-secondary-fixed-variant": "#005320",
+            "on-surface-variant": "#444651",
+            "outline-variant": "#c5c5d3",
+            "background": "#f7f9fb",
+            "on-secondary-fixed": "#002109",
+            "on-error-container": "#93000a",
+            "on-primary-container": "#90a8ff",
+            "tertiary-fixed-dim": "#bec6e0",
+            "on-secondary": "#ffffff",
+            "on-error": "#ffffff",
+            "primary": "#00236f",
+            "on-background": "#191c1e",
+            "inverse-on-surface": "#eff1f3",
+            "error-container": "#ffdad6",
+            "tertiary-fixed": "#dae2fd",
+            "surface-tint": "#4059aa",
+            "inverse-surface": "#2d3133",
+            "primary-container": "#1e3a8a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "margin": "1.5rem",
+            "space-xl": "2.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "headline-xl": ["Plus Jakarta Sans"],
+            "title-lg": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "label-lg": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "label-sm": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-xl-mobile": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "body-sm": ["Inter"]
+          },
+          "fontSize": {
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "headline-xl": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "title-lg": ["18px", { "lineHeight": "26px", "fontWeight": "600" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "26px", "fontWeight": "400" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "500" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-xl-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-md": ["14px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "body-sm": ["13px", { "lineHeight": "20px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased">
+<!-- 1. Header Ringkas (Sticky) -->
+<header class="sticky top-0 w-full z-50 bg-surface/90 backdrop-blur-md shadow-sm">
+<div class="max-w-md mx-auto px-4 py-3 flex justify-between items-center">
+<a class="flex items-center gap-2" href="#">
+<div class="w-8 h-8 rounded-lg bg-primary-container text-on-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">computer</span>
+</div>
+<span class="font-headline-sm text-headline-sm font-bold text-primary tracking-tight">LPK Libra Ngawi</span>
+</a>
+<div class="flex items-center gap-2">
+<a class="bg-secondary text-on-secondary font-label-md text-label-md px-3 py-2 rounded-lg flex items-center gap-1.5 shadow-sm active:scale-95 transition-all duration-200" href="https://wa.me/628563493093?text=Halo%20LPK%20Libra%20Ngawi,%20saya%20ingin%20konsultasi%20kursus%20komputer." rel="noopener noreferrer" target="_blank">
+<span class="material-symbols-outlined text-[16px]">chat</span>
+<span>WhatsApp</span>
+</a>
+<button aria-label="Buka menu" class="p-2 rounded-lg text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-200" id="menu-toggle">
+<span class="material-symbols-outlined text-[24px]">menu</span>
+</button>
+</div>
+</div>
+<!-- Mobile Dropdown Menu -->
+<nav class="hidden bg-surface-container-lowest shadow-md px-4 py-4 space-y-2" id="mobile-menu">
+<a class="block py-2 px-3 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors" href="#perbandingan">Keunggulan</a>
+<a class="block py-2 px-3 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors" href="#materi">Program</a>
+<a class="block py-2 px-3 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors" href="#biaya">Jadwal &amp; Biaya</a>
+<a class="block py-2 px-3 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors" href="#ulasan">Ulasan</a>
+<a class="block py-2 px-3 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors" href="#lokasi">Lokasi</a>
+</nav>
+</header>
+<main class="max-w-md mx-auto px-4 pb-12 space-y-10">
+<!-- 2. Hero Section -->
+<section class="pt-6 space-y-5">
+<div class="inline-flex items-center gap-1.5 bg-primary-fixed text-on-primary-fixed-variant font-label-md text-label-md px-3 py-1 rounded-full">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">verified</span>
+<span>STEM Ngawi sejak 2007 â€¢ Terdaftar Resmi</span>
+</div>
+<h1 class="font-headline-xl-mobile text-headline-xl-mobile text-on-surface">
+        Kuasai Skill Komputer Siap Kerja dalam 3 Minggu â€” Setara Kursus 6 Bulan.
+      </h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant">
+        Pelatihan kilat praktis dengan kelas kecil maks. 8 peserta. Laptop &amp; WiFi cepat sudah disediakan. Biaya Rp500.000 all-in.
+      </p>
+<a class="w-full bg-secondary text-on-secondary font-label-lg text-label-lg py-3.5 px-6 rounded-lg flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all duration-200" href="https://wa.me/628563493093?text=Halo%20LPK%20Libra%20Ngawi,%20saya%20mau%20cek%20kuota%20dan%20daftar%20Program%20Cendekiawan%20Digital." rel="noopener noreferrer" target="_blank">
+<span class="material-symbols-outlined text-[20px]">chat</span>
+<span>Cek Kuota &amp; Daftar (WhatsApp)</span>
+</a>
+<!-- Trust Grid 2x2 -->
+<div class="grid grid-cols-2 gap-3 pt-2">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-3.5 flex items-center gap-2.5 shadow-sm">
+<span class="material-symbols-outlined text-primary-container text-[22px]">groups</span>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface">2.000+ Alumni</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Lulusan siap kerja</p>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-3.5 flex items-center gap-2.5 shadow-sm">
+<span class="material-symbols-outlined text-secondary text-[22px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface">â˜… 5,0 / 90 Reviews</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Rating Google Maps</p>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-3.5 flex items-center gap-2.5 shadow-sm">
+<span class="material-symbols-outlined text-primary-container text-[22px]">workspace_premium</span>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface">Sertifikat NPSN &amp; VIN</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Resmi Kemendikbud</p>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-3.5 flex items-center gap-2.5 shadow-sm">
+<span class="material-symbols-outlined text-primary-container text-[22px]">calendar_month</span>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface">Batch Tiap Minggu</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Jadwal fleksibel</p>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. Perbandingan Ringkas (2 Kartu Bertumpuk 1 Kolom) -->
+<section class="space-y-4" id="perbandingan">
+<div class="space-y-1">
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">Kenapa Pilih LPK Libra?</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Bandingkan efektivitas belajar sebelum Anda mendaftar.</p>
+</div>
+<!-- Kartu 1: LKP Konvensional -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-3">
+<div class="flex items-center justify-between">
+<h3 class="font-title-lg text-title-lg text-on-surface-variant">LKP Konvensional</h3>
+<span class="font-label-sm text-label-sm bg-surface-container text-on-surface-variant px-2.5 py-1 rounded-full">Cara Lama</span>
+</div>
+<ul class="space-y-2.5">
+<li class="flex items-start gap-2.5 font-body-md text-body-md text-on-surface-variant">
+<span class="material-symbols-outlined text-outline text-[18px] mt-0.5">close</span>
+<span>Durasi lama 6â€“12 bulan, materi bertele-tele</span>
+</li>
+<li class="flex items-start gap-2.5 font-body-md text-body-md text-on-surface-variant">
+<span class="material-symbols-outlined text-outline text-[18px] mt-0.5">close</span>
+<span>Kelas besar, sulit bertanya jika tertinggal</span>
+</li>
+<li class="flex items-start gap-2.5 font-body-md text-body-md text-on-surface-variant">
+<span class="material-symbols-outlined text-outline text-[18px] mt-0.5">close</span>
+<span>Sering harus membawa laptop sendiri</span>
+</li>
+</ul>
+</div>
+<!-- Kartu 2: LPK Libra Ngawi (Highlighted) -->
+<div class="bg-surface-container-lowest border-2 border-primary-container rounded-xl p-5 space-y-3 shadow-md relative">
+<div class="inline-block bg-primary-container text-on-primary font-label-md text-label-md px-3 py-1 rounded-full">
+          Rekomendasi Terbaik
+        </div>
+<div class="flex items-center justify-between">
+<h3 class="font-title-lg text-title-lg text-primary">LPK Libra Ngawi</h3>
+<span class="font-label-sm text-label-sm bg-secondary-fixed text-on-secondary-fixed-variant px-2.5 py-1 rounded-full">Metode Kilat</span>
+</div>
+<ul class="space-y-2.5">
+<li class="flex items-start gap-2.5 font-body-md text-body-md text-on-surface">
+<span class="material-symbols-outlined text-secondary text-[18px] mt-0.5">check_circle</span>
+<span>3 minggu intensif, langsung praktik studi kasus kerja</span>
+</li>
+<li class="flex items-start gap-2.5 font-body-md text-body-md text-on-surface">
+<span class="material-symbols-outlined text-secondary text-[18px] mt-0.5">check_circle</span>
+<span>Kelas kecil maks. 8 peserta, bimbingan lebih fokus</span>
+</li>
+<li class="flex items-start gap-2.5 font-body-md text-body-md text-on-surface">
+<span class="material-symbols-outlined text-secondary text-[18px] mt-0.5">check_circle</span>
+<span>Laptop &amp; WiFi cepat sudah disediakan di kelas</span>
+</li>
+</ul>
+</div>
+</section>
+<!-- 4. 4 Pilar Materi Praktis (Program Cendekiawan Digital) -->
+<section class="space-y-4" id="materi">
+<div class="space-y-1">
+<span class="font-label-md text-label-md text-primary-container uppercase tracking-wider">Kurikulum Terpadu</span>
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">4 Pilar Materi Praktis</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Program Cendekiawan Digital dirancang agar Anda langsung mahir mengoperasikan tools perkantoran modern.</p>
+</div>
+<div class="space-y-3">
+<!-- Pilar 01 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex items-start gap-3.5 shadow-sm">
+<div class="w-10 h-10 rounded-lg bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center shrink-0 font-label-lg text-label-lg">
+            01
+          </div>
+<div class="space-y-1">
+<h3 class="font-title-lg text-title-lg text-on-surface">Presentasi yang Menjual</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Menyusun slide presentasi profesional, visual rapi, dan teknik penyampaian yang meyakinkan.</p>
+</div>
+</div>
+<!-- Pilar 02 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex items-start gap-3.5 shadow-sm">
+<div class="w-10 h-10 rounded-lg bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center shrink-0 font-label-lg text-label-lg">
+            02
+          </div>
+<div class="space-y-1">
+<h3 class="font-title-lg text-title-lg text-on-surface">Master Data &amp; Spreadsheet (Excel)</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Menguasai rumus penting (SUM, IF, VLOOKUP), olah data laporan, dan tabel dinamis siap kerja.</p>
+</div>
+</div>
+<!-- Pilar 03 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex items-start gap-3.5 shadow-sm">
+<div class="w-10 h-10 rounded-lg bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center shrink-0 font-label-lg text-label-lg">
+            03
+          </div>
+<div class="space-y-1">
+<h3 class="font-title-lg text-title-lg text-on-surface">Teknologi Perkantoran Esensial</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Pengelolaan dokumen Word resmi, manajemen file cloud, email bisnis, dan kolaborasi digital.</p>
+</div>
+</div>
+<!-- Pilar 04 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex items-start gap-3.5 shadow-sm">
+<div class="w-10 h-10 rounded-lg bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center shrink-0 font-label-lg text-label-lg">
+            04
+          </div>
+<div class="space-y-1">
+<h3 class="font-title-lg text-title-lg text-on-surface">Praktik Kasus Dunia Kerja &amp; Bisnis</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Simulasi langsung mengerjakan tugas administrasi kantor, laporan keuangan ringan, dan proyek nyata.</p>
+</div>
+</div>
+</div>
+</section>
+<!-- 5. Kartu Biaya & Jadwal -->
+<section class="space-y-4" id="biaya">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-md">
+<!-- Header Kartu Biru Royal -->
+<div class="bg-primary-container text-on-primary p-5 space-y-2">
+<span class="inline-block bg-on-primary/15 text-on-primary font-label-md text-label-md px-3 py-1 rounded-full">
+            Investasi Pendidikan
+          </span>
+<h2 class="font-headline-md text-headline-md text-on-primary">Program Cendekiawan Digital (3 Minggu)</h2>
+<div class="pt-2">
+<p class="font-headline-xl-mobile text-headline-xl-mobile text-on-primary">Rp500.000</p>
+<p class="font-body-sm text-body-sm text-on-primary/90">Sekali Bayar / All-In (Tanpa Biaya Tambahan)</p>
+</div>
+</div>
+<!-- Body Kartu -->
+<div class="p-5 space-y-5">
+<!-- Info Jadwal -->
+<div class="bg-surface-container-low rounded-lg p-3.5 flex items-start gap-3">
+<span class="material-symbols-outlined text-primary-container text-[22px] mt-0.5">schedule</span>
+<div class="space-y-0.5">
+<p class="font-label-lg text-label-lg text-on-surface">Jadwal Belajar Fleksibel</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Seninâ€“Jumat (Pagi/Sore/Malam, 2 jam/pertemuan, batch baru dibuka tiap awal minggu)</p>
+</div>
+</div>
+<!-- Checklist Fasilitas -->
+<div class="space-y-2.5">
+<p class="font-label-lg text-label-lg text-on-surface">Fasilitas yang Anda Dapatkan:</p>
+<ul class="space-y-2.5">
+<li class="flex items-start gap-2.5 font-body-md text-body-md text-on-surface">
+<span class="material-symbols-outlined text-secondary text-[18px] mt-0.5">check_circle</span>
+<span>Sertifikat cetak resmi NPSN &amp; VIN</span>
+</li>
+<li class="flex items-start gap-2.5 font-body-md text-body-md text-on-surface">
+<span class="material-symbols-outlined text-secondary text-[18px] mt-0.5">check_circle</span>
+<span>Modul digital &amp; soal praktik</span>
+</li>
+<li class="flex items-start gap-2.5 font-body-md text-body-md text-on-surface">
+<span class="material-symbols-outlined text-secondary text-[18px] mt-0.5">check_circle</span>
+<span>Laptop &amp; WiFi cepat selama kelas</span>
+</li>
+<li class="flex items-start gap-2.5 font-body-md text-body-md text-on-surface">
+<span class="material-symbols-outlined text-secondary text-[18px] mt-0.5">check_circle</span>
+<span>Fasilitas konsultasi alumni</span>
+</li>
+</ul>
+</div>
+<!-- CTA Penuh -->
+<a class="w-full bg-secondary text-on-secondary font-label-lg text-label-lg py-3.5 px-6 rounded-lg flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all duration-200" href="https://wa.me/628563493093?text=Halo%20LPK%20Libra%20Ngawi,%20saya%20ingin%20amankan%20kursi%20batch%20minggu%20ini." rel="noopener noreferrer" target="_blank">
+<span class="material-symbols-outlined text-[20px]">chat</span>
+<span>Amankan Kursi Batch Minggu Ini</span>
+</a>
+</div>
+</div>
+</section>
+<!-- 6. Ulasan Google -->
+<section class="space-y-4" id="ulasan">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 text-center space-y-2 shadow-sm">
+<p class="font-headline-xl-mobile text-headline-xl-mobile text-on-surface">5,0 / 5,0</p>
+<div class="flex justify-center items-center gap-1 text-secondary">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">star</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">Berdasarkan 90 Google Reviews</p>
+</div>
+<!-- Kartu Ulasan Alumni -->
+<div class="space-y-3">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-2">
+<div class="flex items-center justify-between">
+<p class="font-label-lg text-label-lg text-on-surface">Rizky Aditya</p>
+<span class="font-label-sm text-label-sm text-secondary">â˜…â˜…â˜…â˜…â˜…</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">"Materinya langsung ke intinya dan mudah dipahami. Dalam 3 minggu saya sudah lancar pakai rumus Excel untuk melamar kerja."</p>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-2">
+<div class="flex items-center justify-between">
+<p class="font-label-lg text-label-lg text-on-surface">Siti Nurhaliza</p>
+<span class="font-label-sm text-label-sm text-secondary">â˜…â˜…â˜…â˜…â˜…</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">"Instruktur sangat sabar membimbing dari nol. Kelasnya nyaman, tidak perlu bawa laptop sendiri, dan jadwalnya fleksibel."</p>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-2">
+<div class="flex items-center justify-between">
+<p class="font-label-lg text-label-lg text-on-surface">Budi Prasetyo</p>
+<span class="font-label-sm text-label-sm text-secondary">â˜…â˜…â˜…â˜…â˜…</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">"Biaya Rp500.000 sudah all-in dapat sertifikat resmi NPSN. Sangat membantu untuk syarat administrasi kerja."</p>
+</div>
+</div>
+<a class="w-full border border-primary-container text-primary-container bg-surface-container-lowest font-label-lg text-label-lg py-3 px-5 rounded-lg flex items-center justify-center gap-2 active:scale-95 transition-all duration-200" href="https://maps.google.com/?q=LPK+Libra+Computer+Ngawi" rel="noopener noreferrer" target="_blank">
+<span class="material-symbols-outlined text-[18px]">open_in_new</span>
+<span>Lihat Semua Ulasan di Google Maps</span>
+</a>
+</section>
+<!-- 7. FAQ (Pertanyaan yang Sering Diajukan) -->
+<section class="space-y-4" id="faq">
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">Pertanyaan yang Sering Diajukan</h2>
+<div class="space-y-2.5" id="faq-accordion">
+<!-- Item 1 (Terbuka) -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+<button aria-expanded="true" class="faq-btn w-full p-4 text-left flex items-center justify-between gap-3" type="button">
+<span class="font-label-lg text-label-lg text-on-surface">Apakah saya harus membawa laptop sendiri?</span>
+<span class="material-symbols-outlined text-on-surface-variant transition-transform duration-200 rotate-180">expand_more</span>
+</button>
+<div class="faq-content px-4 pb-4 font-body-sm text-body-sm text-on-surface-variant">
+            Tidak perlu. LPK Libra Ngawi sudah menyediakan laptop/komputer dan koneksi WiFi cepat untuk setiap peserta selama kelas berlangsung.
+          </div>
+</div>
+<!-- Item 2 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+<button aria-expanded="false" class="faq-btn w-full p-4 text-left flex items-center justify-between gap-3" type="button">
+<span class="font-label-lg text-label-lg text-on-surface">Apakah pemula dari nol bisa ikut?</span>
+<span class="material-symbols-outlined text-on-surface-variant transition-transform duration-200">expand_more</span>
+</button>
+<div class="faq-content hidden px-4 pb-4 font-body-sm text-body-sm text-on-surface-variant">
+            Bisa sekali. Kelas dibatasi maksimal 8 peserta agar instruktur dapat membimbing Anda langkah demi langkah dari dasar hingga mahir.
+          </div>
+</div>
+<!-- Item 3 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+<button aria-expanded="false" class="faq-btn w-full p-4 text-left flex items-center justify-between gap-3" type="button">
+<span class="font-label-lg text-label-lg text-on-surface">Kapan batch baru dibuka dan bagaimana jadwalnya?</span>
+<span class="material-symbols-outlined text-on-surface-variant transition-transform duration-200">expand_more</span>
+</button>
+<div class="faq-content hidden px-4 pb-4 font-body-sm text-body-sm text-on-surface-variant">
+            Batch baru dibuka setiap awal minggu. Pertemuan berlangsung Seninâ€“Jumat (2 jam/pertemuan), dan Anda dapat memilih sesi Pagi, Sore, atau Malam.
+          </div>
+</div>
+<!-- Item 4 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+<button aria-expanded="false" class="faq-btn w-full p-4 text-left flex items-center justify-between gap-3" type="button">
+<span class="font-label-lg text-label-lg text-on-surface">Apakah sertifikatnya resmi dan bisa untuk melamar kerja/CPNS?</span>
+<span class="material-symbols-outlined text-on-surface-variant transition-transform duration-200">expand_more</span>
+</button>
+<div class="faq-content hidden px-4 pb-4 font-body-sm text-body-sm text-on-surface-variant">
+            Ya, sertifikat kami resmi terdaftar dengan NPSN &amp; VIN sehingga diakui untuk kebutuhan melamar pekerjaan maupun pemberkasan administrasi.
+          </div>
+</div>
+<!-- Item 5 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+<button aria-expanded="false" class="faq-btn w-full p-4 text-left flex items-center justify-between gap-3" type="button">
+<span class="font-label-lg text-label-lg text-on-surface">Berapa biaya totalnya? Ada biaya tambahan?</span>
+<span class="material-symbols-outlined text-on-surface-variant transition-transform duration-200">expand_more</span>
+</button>
+<div class="faq-content hidden px-4 pb-4 font-body-sm text-body-sm text-on-surface-variant">
+            Total biaya hanya Rp500.000 sekali bayar (all-in). Tidak ada biaya tambahan untuk modul digital, penggunaan laptop, maupun pencetakan sertifikat.
+          </div>
+</div>
+</div>
+</section>
+</main>
+<!-- 8. Footer Ringkas -->
+<footer class="bg-surface-container-low w-full border-t border-outline-variant" id="lokasi">
+<div class="max-w-md mx-auto px-4 py-8 space-y-6">
+<div class="space-y-2">
+<p class="font-headline-sm text-headline-sm font-bold text-primary">LPK Libra Ngawi</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          Jl. Raden Patah No. 18, Ketanggi, Ngawi 63211
+        </p>
+<p class="font-body-sm text-body-sm text-on-surface">
+          WhatsApp: <a class="text-secondary font-semibold" href="https://wa.me/628563493093">0856-3493-093</a>
+</p>
+</div>
+<div class="flex flex-wrap gap-3">
+<a class="font-label-md text-label-md text-on-surface-variant hover:text-primary bg-surface-container-lowest border border-outline-variant px-3 py-1.5 rounded-lg" href="https://instagram.com/libracomputerngawi" rel="noopener noreferrer" target="_blank">
+          Instagram (@libracomputerngawi)
+        </a>
+<a class="font-label-md text-label-md text-on-surface-variant hover:text-primary bg-surface-container-lowest border border-outline-variant px-3 py-1.5 rounded-lg" href="https://facebook.com" rel="noopener noreferrer" target="_blank">
+          Facebook
+        </a>
+<a class="font-label-md text-label-md text-on-surface-variant hover:text-primary bg-surface-container-lowest border border-outline-variant px-3 py-1.5 rounded-lg" href="https://maps.google.com/?q=LPK+Libra+Computer+Ngawi" rel="noopener noreferrer" target="_blank">
+          Google Maps
+        </a>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant pt-2 border-t border-outline-variant">
+        Â© 2025 LPK Libra (Libra Computer Ngawi). Terakreditasi &amp; Terdaftar Resmi.
+      </p>
+</div>
+</footer>
+<script>
+    // Mobile Menu Toggle
+    const menuToggle = document.getElementById('menu-toggle');
+    const mobileMenu = document.getElementById('mobile-menu');
+    menuToggle.addEventListener('click', () => {
+      mobileMenu.classList.toggle('hidden');
+    });
+
+    // Close mobile menu when clicking a link
+    mobileMenu.querySelectorAll('a').forEach(link => {
+      link.addEventListener('click', () => {
+        mobileMenu.classList.add('hidden');
+      });
+    });
+
+    // FAQ Accordion
+    const faqButtons = document.querySelectorAll('.faq-btn');
+    faqButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const content = btn.nextElementSibling;
+        const icon = btn.querySelector('.material-symbols-outlined');
+        const isExpanded = btn.getAttribute('aria-expanded') === 'true';
+
+        btn.setAttribute('aria-expanded', !isExpanded);
+        content.classList.toggle('hidden');
+        icon.classList.toggle('rotate-180');
+      });
+    });
+  </script>
+</body></html>
