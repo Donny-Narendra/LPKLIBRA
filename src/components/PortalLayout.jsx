@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { portalPost } from '../lib/portalApi';
+import { clearD1AuditLog } from '../lib/d1AuditLog';
 import { clearAllPortalCaches } from '../lib/portalStorage';
 
 const ROLE_LABELS = {
@@ -76,9 +77,11 @@ export default function PortalLayout({
     if (loggingOut) return;
     setLoggingOut(true);
     clearAllPortalCaches();
+    clearD1AuditLog();
     try {
       await portalPost('/api/auth/logout', {});
     } finally {
+      clearD1AuditLog();
       if (typeof onLogoutComplete === 'function') {
         onLogoutComplete();
       }
@@ -245,8 +248,16 @@ export default function PortalLayout({
             aria-label="Menu portal ponsel"
           >
             <div
-              className="grid gap-1 max-w-lg mx-auto"
-              style={{ gridTemplateColumns: `repeat(${Math.min(navItems.length, 4)}, minmax(0, 1fr))` }}
+              className={
+                navItems.length > 4
+                  ? 'flex items-center gap-1 overflow-x-auto max-w-full mx-auto'
+                  : 'grid gap-1 max-w-lg mx-auto'
+              }
+              style={
+                navItems.length > 4
+                  ? undefined
+                  : { gridTemplateColumns: `repeat(${navItems.length}, minmax(0, 1fr))` }
+              }
             >
               {navItems.map((item) => {
                 const isActive = activeTab === item.id;
@@ -255,7 +266,9 @@ export default function PortalLayout({
                     key={item.id}
                     type="button"
                     onClick={() => onTabChange && onTabChange(item.id)}
-                    className={`relative flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl text-[11px] font-semibold transition ${
+                    className={`relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-semibold transition ${
+                      navItems.length > 4 ? 'shrink-0 min-w-[68px] px-2' : 'px-1'
+                    } ${
                       isActive
                         ? 'bg-navy-soft text-navy-primary'
                         : 'text-slate-500 hover:text-navy-primary'

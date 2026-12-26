@@ -2,8 +2,13 @@
  * Wrapper fetch standar untuk Portal Akademik LPK Libra.
  * - Mengirim cookie HttpOnly secara otomatis (`credentials: 'include'`).
  * - Mem-parse JSON secara aman.
- * - Mengekstrak header diagnostic `x-d1-reads` dan `x-d1-writes` untuk badge kuota.
+ * - Mengekstrak header diagnostic `x-d1-reads`, `x-d1-writes`, dan `x-edge-cache`.
+ * - Mencatat setiap permintaan ke ring buffer memori `d1AuditLog` (0 Read D1 tambahan).
  */
+
+import { recordD1AuditEntry } from './d1AuditLog';
+
+const ALLOWED_EDGE_CACHE = new Set(['HIT', 'MISS', 'BYPASS']);
 
 function parseMetricHeader(headers, name) {
   if (!headers || typeof headers.get !== 'function') {
@@ -17,6 +22,26 @@ function parseMetricHeader(headers, name) {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
 }
 
+function parseEdgeCacheHeader(headers) {
+  if (!headers || typeof headers.get !== 'function') {
+    return null;
+  }
+  const raw = headers.get('x-edge-cache');
+  if (typeof raw !== 'string' || raw.trim() === '') {
+    return null;
+  }
+  const normalized = raw.trim().toUpperCase();
+  return ALLOWED_EDGE_CACHE.has(normalized) ? normalized : null;
+}
+
+function safeRecordAudit(payload) {
+  try {
+    recordD1AuditEntry(payload);
+  } catch {
+    // Jangan ganggu alur API utama jika pencatatan diagnostik gagal.
+  }
+}
+
 export async function portalRequest(url, options = {}) {
   const { body, headers: customHeaders, method = 'GET', ...rest } = options;
   const headers = new Headers(customHeaders || {});
@@ -28,9 +53,11 @@ export async function portalRequest(url, options = {}) {
     serializedBody = JSON.stringify(body);
   }
 
+  const normalizedMethod = String(method || 'GET').toUpperCase();
+
   try {
     const response = await fetch(url, {
-      method,
+      method: normalizedMethod,
       credentials: 'include',
       headers,
       body: serializedBody,
@@ -39,6 +66,16 @@ export async function portalRequest(url, options = {}) {
 
     const d1Reads = parseMetricHeader(response.headers, 'x-d1-reads') ?? 0;
     const d1Writes = parseMetricHeader(response.headers, 'x-d1-writes') ?? 0;
+    const edgeCache = parseEdgeCacheHeader(response.headers);
+
+    safeRecordAudit({
+      method: normalizedMethod,
+      path: url,
+      status: response.status,
+      d1Reads,
+      d1Writes,
+      edgeCache,
+    });
 
     let data = null;
     const text = await response.text();
@@ -60,6 +97,7 @@ export async function portalRequest(url, options = {}) {
           'Permintaan gagal diproses oleh server.',
         d1Reads,
         d1Writes,
+        edgeCache,
       };
     }
 
@@ -70,8 +108,17 @@ export async function portalRequest(url, options = {}) {
       error: null,
       d1Reads,
       d1Writes,
+      edgeCache,
     };
   } catch {
+    safeRecordAudit({
+      method: normalizedMethod,
+      path: url,
+      status: 0,
+      d1Reads: 0,
+      d1Writes: 0,
+      edgeCache: null,
+    });
     return {
       ok: false,
       status: 0,
@@ -79,6 +126,7 @@ export async function portalRequest(url, options = {}) {
       error: 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.',
       d1Reads: 0,
       d1Writes: 0,
+      edgeCache: null,
     };
   }
 }
@@ -93,4 +141,8 @@ export function portalPost(url, body, options = {}) {
 
 export function portalPatch(url, body, options = {}) {
   return portalRequest(url, { ...options, method: 'PATCH', body });
+}
+
+export function portalDelete(url, options = {}) {
+  return portalRequest(url, { ...options, method: 'DELETE' });
 }
