@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import PortalLayout from '../../components/PortalLayout';
+import { buildCertificateVerifyUrl, downloadCertificatePdf } from '../../lib/certificatePdf';
 import { clearAllPortalCaches } from '../../lib/portalStorage';
 import { syncPortalWithEdge } from '../../lib/syncEngine';
 
@@ -130,6 +131,8 @@ export default function StudentDashboard({ user, onLogoutComplete }) {
     error: '',
   });
   const [syncing, setSyncing] = useState(false);
+  const [downloadingCertId, setDownloadingCertId] = useState(null);
+  const [certActionNotice, setCertActionNotice] = useState(null);
   const mountedRef = useRef(true);
 
   const runSync = useCallback(
@@ -194,6 +197,32 @@ export default function StudentDashboard({ user, onLogoutComplete }) {
       mountedRef.current = false;
     };
   }, [runSync]);
+
+  const handleDownloadCertificate = useCallback(async (cert) => {
+    if (!cert || cert.status !== 'valid') return;
+    setDownloadingCertId(cert.id);
+    setCertActionNotice(null);
+    try {
+      const result = await downloadCertificatePdf(cert);
+      if (!mountedRef.current) return;
+      setCertActionNotice({
+        type: 'success',
+        text: `PDF sertifikat (${result.fileName}) berhasil dirakit di perangkat Anda (0 Read D1).`,
+      });
+    } catch (err) {
+      if (!mountedRef.current) return;
+      setCertActionNotice({
+        type: 'error',
+        text:
+          (err && typeof err.message === 'string' && err.message) ||
+          'Gagal merakit PDF sertifikat di perangkat Anda. Silakan coba lagi.',
+      });
+    } finally {
+      if (mountedRef.current) {
+        setDownloadingCertId(null);
+      }
+    }
+  }, []);
 
   const classById = useMemo(() => {
     const map = new Map();
@@ -430,9 +459,34 @@ export default function StudentDashboard({ user, onLogoutComplete }) {
       {/* Konten Tab Sertifikat */}
       {activeTab === 'certificates' && (
         <section className="space-y-4">
-          <h2 className="font-display font-bold text-navy-primary text-lg">
-            Sertifikat Kelulusan Saya
-          </h2>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <h2 className="font-display font-bold text-navy-primary text-lg">
+              Sertifikat Kelulusan Saya
+            </h2>
+            <span className="text-xs text-slate-500">
+              PDF dirakit langsung di browser Anda (0 Read D1)
+            </span>
+          </div>
+
+          {certActionNotice && (
+            <div
+              role={certActionNotice.type === 'error' ? 'alert' : 'status'}
+              className={`rounded-2xl px-4 py-3 text-sm border flex items-start justify-between gap-3 ${
+                certActionNotice.type === 'error'
+                  ? 'bg-cta-terracottaSoft border-cta-terracotta/30 text-cta-terracottaDark'
+                  : 'bg-status-greenSoft border-status-green/30 text-status-green'
+              }`}
+            >
+              <span>{certActionNotice.text}</span>
+              <button
+                type="button"
+                onClick={() => setCertActionNotice(null)}
+                className="text-xs font-semibold underline shrink-0"
+              >
+                Tutup
+              </button>
+            </div>
+          )}
 
           {portalData.certificates.length === 0 ? (
             <div className="bg-white border border-warm-border rounded-2xl p-8 text-center">
@@ -451,6 +505,9 @@ export default function StudentDashboard({ user, onLogoutComplete }) {
                   snapshot?.program_name || snapshot?.name || 'Program Sertifikasi LPK Libra';
                 const batchInfo = snapshot?.batch_code || '';
                 const isValid = cert.status === 'valid';
+                const isDownloading = downloadingCertId === cert.id;
+                const verifyHref = `/cek-sertifikat?nomor=${encodeURIComponent(cert.cert_number)}`;
+                const officialVerifyUrl = buildCertificateVerifyUrl(cert.cert_number);
 
                 return (
                   <article
@@ -485,10 +542,31 @@ export default function StudentDashboard({ user, onLogoutComplete }) {
                       </div>
                     </div>
 
-                    <div className="pt-3 border-t border-warm-border flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-warm-alt border border-warm-border text-xs font-semibold text-slate-600">
-                        Unduh PDF aktif di Fase 3
-                      </span>
+                    <div className="pt-3 border-t border-warm-border flex flex-wrap items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        disabled={!isValid || isDownloading}
+                        onClick={() => handleDownloadCertificate(cert)}
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-cta-terracotta hover:bg-cta-terracottaDark text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                        </svg>
+                        <span>
+                          {isDownloading ? 'Merakit PDF...' : 'Unduh Sertifikat PDF'}
+                        </span>
+                      </button>
+
+                      <Link
+                        to={verifyHref}
+                        title={`Verifikasi di ${officialVerifyUrl}`}
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-navy-soft hover:bg-navy-primary/10 text-navy-primary text-xs sm:text-sm font-semibold transition"
+                      >
+                        <span>Cek Online</span>
+                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                        </svg>
+                      </Link>
                     </div>
                   </article>
                 );
