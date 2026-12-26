@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "d1:migrate:local": "wrangler d1 migrations apply lpklibra-db --local",
     "d1:seed:dev": "wrangler d1 execute lpklibra-db --local --file=scripts/seed-dev-fixtures.sql",
-    "pages:dev": "wrangler pages dev dist --d1=DB=lpklibra-db --port 8788"
+    "pages:dev": "wrangler pages dev dist --port 8788",
+    "test:phase2": "node scripts/verify-phase2.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",
