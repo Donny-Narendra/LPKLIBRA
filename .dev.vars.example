@@ -1,0 +1,17 @@
+# Salin file ini ke `.dev.vars` untuk pengembangan lokal (JANGAN commit `.dev.vars` ke git).
+# Di produksi, pasang seluruh variabel ini di Cloudflare Pages -> Settings -> Environment Variables.
+
+# Secret minimal 32 byte random string untuk tanda tangan HS256 JWT (HttpOnly cookie)
+# Generate: node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+JWT_SECRET=ganti_dengan_random_secret_minimal_32_byte_base64
+
+# 32-byte AES-256-GCM key dalam format base64 untuk enkripsi kolom contact_encrypted
+# Generate: node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+CONTACT_ENC_KEY_B64=ganti_dengan_32_byte_aes_key_base64
+
+# 32-byte HMAC-SHA256 key dalam format base64 untuk blind index pencarian eksak contact_blind_index
+# Generate: node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+CONTACT_HMAC_KEY_B64=ganti_dengan_32_byte_hmac_key_base64
+
+# Catatan bootstrap akun admin awal (password awal dev di migrations/0002_seed.sql wajib segera diganti di produksi)
+ADMIN_BOOTSTRAP_NOTE=Ganti_password_admin_awal_segera_setelah_deploy_produksi
