@@ -1,24 +1,187 @@
+import { useEffect, useState } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
-import HeroSection from './components/HeroSection';
-import ComparisonSection from './components/ComparisonSection';
-import CurriculumSection from './components/CurriculumSection';
-import PricingSection from './components/PricingSection';
-import ReviewsSection from './components/ReviewsSection';
-import FaqSection from './components/FaqSection';
 import Footer from './components/Footer';
 import FloatingWhatsApp from './components/FloatingWhatsApp';
+import HomePage from './pages/HomePage';
+import OfficeBusinessPage from './pages/OfficeBusinessPage';
+import RoboticsPage from './pages/RoboticsPage';
+import MarketplacePage from './pages/MarketplacePage';
+import BlogPage from './pages/BlogPage';
+import CertificateCheckPage from './pages/CertificateCheckPage';
+import LoginPage from './pages/LoginPage';
+import StudentDashboard from './pages/portal/StudentDashboard';
+import InstructorDashboard from './pages/portal/InstructorDashboard';
+import AdminDashboard from './pages/portal/AdminDashboard';
+import { portalGet } from './lib/portalApi';
+import {
+  clearAllPortalCaches,
+  readPortalSession,
+  setPortalSession,
+} from './lib/portalStorage';
+import { ROLE_HOME_MAP } from './lib/syncEngine';
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [pathname]);
+  return null;
+}
+
+function ProtectedPortalRoute({ allowedRole, sessionUser, onSessionResolved, children }) {
+  const [checking, setChecking] = useState(!sessionUser);
+  const [resolvedUser, setResolvedUser] = useState(sessionUser);
+
+  useEffect(() => {
+    if (sessionUser) {
+      setResolvedUser(sessionUser);
+      setChecking(false);
+      return;
+    }
+
+    let cancelled = false;
+    async function verifySession() {
+      const stored = readPortalSession();
+      if (stored) {
+        if (!cancelled) {
+          setResolvedUser(stored);
+          onSessionResolved(stored);
+          setChecking(false);
+        }
+        return;
+      }
+
+      // Cek cookie HttpOnly stateless (0 Read D1) bila memori/storage kosong.
+      const res = await portalGet('/api/auth/me');
+      if (cancelled) return;
+
+      if (res.ok && res.data?.user) {
+        const user = res.data.user;
+        setPortalSession(user, Boolean(user.lab));
+        setResolvedUser(user);
+        onSessionResolved(user);
+      } else {
+        clearAllPortalCaches();
+        setResolvedUser(null);
+      }
+      setChecking(false);
+    }
+
+    verifySession();
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionUser, onSessionResolved]);
+
+  if (checking) {
+    return (
+      <div className="min-h-screen bg-warm-canvas flex items-center justify-center px-4">
+        <div className="bg-white border border-warm-border rounded-2xl px-6 py-5 text-center shadow-sm max-w-sm w-full">
+          <div className="w-8 h-8 rounded-full border-2 border-navy-soft border-t-navy-primary animate-spin mx-auto mb-3" />
+          <div className="font-display font-bold text-navy-primary text-sm">
+            Memeriksa sesi portal...
+          </div>
+          <p className="text-xs text-slate-500 mt-1">
+            Verifikasi keamanan tanpa beban database (0 Read D1).
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!resolvedUser) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (resolvedUser.role !== allowedRole) {
+    const redirectHome = ROLE_HOME_MAP[resolvedUser.role] || '/login';
+    return <Navigate to={redirectHome} replace />;
+  }
+
+  return children(resolvedUser);
+}
 
 export default function App() {
+  const { pathname } = useLocation();
+  const isPortalRoute = pathname.startsWith('/portal');
+  const [sessionUser, setSessionUser] = useState(() => readPortalSession());
+
+  function handleLogoutComplete() {
+    setSessionUser(null);
+  }
+
+  if (isPortalRoute) {
+    return (
+      <div className="min-h-screen bg-warm-canvas text-slate-800">
+        <ScrollToTop />
+        <Routes>
+          <Route
+            path="/portal/siswa"
+            element={
+              <ProtectedPortalRoute
+                allowedRole="siswa"
+                sessionUser={sessionUser}
+                onSessionResolved={setSessionUser}
+              >
+                {(user) => (
+                  <StudentDashboard user={user} onLogoutComplete={handleLogoutComplete} />
+                )}
+              </ProtectedPortalRoute>
+            }
+          />
+          <Route
+            path="/portal/instruktur"
+            element={
+              <ProtectedPortalRoute
+                allowedRole="instruktur"
+                sessionUser={sessionUser}
+                onSessionResolved={setSessionUser}
+              >
+                {(user) => (
+                  <InstructorDashboard user={user} onLogoutComplete={handleLogoutComplete} />
+                )}
+              </ProtectedPortalRoute>
+            }
+          />
+          <Route
+            path="/portal/admin"
+            element={
+              <ProtectedPortalRoute
+                allowedRole="admin"
+                sessionUser={sessionUser}
+                onSessionResolved={setSessionUser}
+              >
+                {(user) => (
+                  <AdminDashboard user={user} onLogoutComplete={handleLogoutComplete} />
+                )}
+              </ProtectedPortalRoute>
+            }
+          />
+          <Route path="/portal/*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen flex flex-col bg-brand-canvas text-slate-800">
+    <div className="min-h-screen flex flex-col bg-warm-canvas text-slate-800">
+      <ScrollToTop />
       <Navbar />
       <main id="top" className="flex-1">
-        <HeroSection />
-        <ComparisonSection />
-        <CurriculumSection />
-        <PricingSection />
-        <ReviewsSection />
-        <FaqSection />
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/perkantoran-bisnis" element={<OfficeBusinessPage />} />
+          <Route path="/robotika" element={<RoboticsPage />} />
+          <Route path="/marketplace" element={<MarketplacePage />} />
+          <Route path="/blog" element={<BlogPage />} />
+          <Route path="/cek-sertifikat" element={<CertificateCheckPage />} />
+          <Route
+            path="/login"
+            element={<LoginPage onLoginSuccess={setSessionUser} />}
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
       </main>
       <Footer />
       <FloatingWhatsApp />
