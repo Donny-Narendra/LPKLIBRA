@@ -5,5 +5,5 @@ pages_build_output_dir = "dist"
 [[d1_databases]]
 binding = "DB"
 database_name = "lpklibra-db"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "76012c41-aee1-440c-a032-5fc657907970"
 migrations_dir = "migrations"
