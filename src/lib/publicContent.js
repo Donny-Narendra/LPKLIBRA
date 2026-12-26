@@ -1,0 +1,168 @@
+import { useEffect, useState } from 'react';
+
+const EMPTY_ITEMS = Object.freeze({
+  blog: [],
+  kreasi_alumni: [],
+  custom_project: [],
+  kit_robotika: [],
+  promo: [],
+});
+
+const EMPTY_SNAPSHOT = Object.freeze({
+  published: false,
+  publish_version: 0,
+  published_at: null,
+  items: EMPTY_ITEMS,
+});
+
+let cachedSnapshot = null;
+let inFlightPromise = null;
+
+function toArray(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+function normalizeSnapshot(payload) {
+  if (!payload || typeof payload !== 'object') {
+    return EMPTY_SNAPSHOT;
+  }
+
+  const rawItems = payload.items && typeof payload.items === 'object' ? payload.items : {};
+
+  return {
+    published: Boolean(payload.published),
+    publish_version: Number(payload.publish_version) || 0,
+    published_at: typeof payload.published_at === 'string' ? payload.published_at : null,
+    items: {
+      blog: toArray(rawItems.blog),
+      kreasi_alumni: toArray(rawItems.kreasi_alumni),
+      custom_project: toArray(rawItems.custom_project),
+      kit_robotika: toArray(rawItems.kit_robotika),
+      promo: toArray(rawItems.promo),
+    },
+  };
+}
+
+/**
+ * Mengambil snapshot konten publik terbit dari Cloudflare Edge Cache (0 Read D1).
+ * Menggunakan deduplikasi promise in-memory agar navigasi antarhalaman publik
+ * cukup memanggil endpoint sekali per sesi tab browser.
+ */
+export function fetchPublishedPublicContent({ force = false } = {}) {
+  if (!force && cachedSnapshot) {
+    return Promise.resolve(cachedSnapshot);
+  }
+
+  if (!force && inFlightPromise) {
+    return inFlightPromise;
+  }
+
+  const request = (async () => {
+    try {
+      const response = await fetch('/api/public/content', {
+        headers: { Accept: 'application/json' },
+      });
+
+      if (!response.ok) {
+        return EMPTY_SNAPSHOT;
+      }
+
+      const contentType = response.headers.get('content-type') || '';
+      if (!contentType.toLowerCase().includes('application/json')) {
+        return EMPTY_SNAPSHOT;
+      }
+
+      const payload = await response.json();
+      const normalized = normalizeSnapshot(payload);
+      cachedSnapshot = normalized;
+      return normalized;
+    } catch {
+      return EMPTY_SNAPSHOT;
+    } finally {
+      inFlightPromise = null;
+    }
+  })();
+
+  inFlightPromise = request;
+  return request;
+}
+
+/**
+ * Memvalidasi URL gambar agar hanya mengizinkan path relatif aman ('/')
+ * atau protokol HTTP/HTTPS. Menolak skema berbahaya seperti javascript:/data:.
+ */
+export function isSafeImageUrl(url) {
+  if (typeof url !== 'string') {
+    return false;
+  }
+  const trimmed = url.trim();
+  if (!trimmed) {
+    return false;
+  }
+  if (trimmed.startsWith('/')) {
+    return !trimmed.startsWith('//') && !trimmed.startsWith('/\\');
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Memecah isi teks artikel/deskripsi menjadi daftar paragraf bersih tanpa HTML mentah.
+ */
+export function splitParagraphs(text) {
+  if (typeof text !== 'string') {
+    return [];
+  }
+  return text
+    .split(/\r?\n\s*\r?\n|\r?\n/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+/**
+ * Memetakan kode jalur program ke intent pesan WhatsApp otomatis LPK Libra.
+ */
+export function trackToWaIntent(trackCode) {
+  switch (trackCode) {
+    case 'perkantoran':
+      return 'office';
+    case 'bisnis_erp':
+      return 'bisnis';
+    case 'robotika':
+      return 'robotika_kelas';
+    default:
+      return 'office';
+  }
+}
+
+/**
+ * Hook React untuk membaca konten publik terbit dari Edge Cache sekali saat mount,
+ * tanpa polling, heartbeat, atau listener latar belakang lainnya.
+ */
+export function usePublicContent() {
+  const [snapshot, setSnapshot] = useState(() => cachedSnapshot || EMPTY_SNAPSHOT);
+
+  useEffect(() => {
+    if (cachedSnapshot) {
+      setSnapshot((prev) => (prev === cachedSnapshot ? prev : cachedSnapshot));
+      return undefined;
+    }
+
+    let active = true;
+    fetchPublishedPublicContent().then((data) => {
+      if (active) {
+        setSnapshot(data);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return snapshot;
+}
