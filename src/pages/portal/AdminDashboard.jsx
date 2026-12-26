@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PortalLayout from '../../components/PortalLayout';
+import AdminCertIssuePanel from '../../components/admin/AdminCertIssuePanel';
+import AdminPublicContentPanel from '../../components/admin/AdminPublicContentPanel';
+import AdminQuotaAuditPanel from '../../components/admin/AdminQuotaAuditPanel';
+import { clearD1AuditLog } from '../../lib/d1AuditLog';
 import { portalGet, portalPost } from '../../lib/portalApi';
 import { clearAllPortalCaches } from '../../lib/portalStorage';
 
@@ -56,6 +60,22 @@ function CertIcon() {
   return (
     <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.9} viewBox="0 0 24 24">
       <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 0 1-1.043 3.296 3.745 3.745 0 0 1-3.296 1.043A3.745 3.745 0 0 1 12 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 0 1-3.296-1.043 3.745 3.745 0 0 1-1.043-3.296A3.745 3.745 0 0 1 3 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 0 1 1.043-3.296 3.746 3.746 0 0 1 3.296-1.043A3.746 3.746 0 0 1 12 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 0 1 3.296 1.043 3.746 3.746 0 0 1 1.043 3.296A3.745 3.745 0 0 1 21 12Z" />
+    </svg>
+  );
+}
+
+function ContentIcon() {
+  return (
+    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.9} viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+    </svg>
+  );
+}
+
+function AuditIcon() {
+  return (
+    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.9} viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" />
     </svg>
   );
 }
@@ -132,9 +152,50 @@ export default function AdminDashboard({ user, onLogoutComplete }) {
 
   const handleUnauthorized = useCallback(() => {
     clearAllPortalCaches();
+    clearD1AuditLog();
     if (typeof onLogoutComplete === 'function') onLogoutComplete();
     navigate('/login', { replace: true });
   }, [navigate, onLogoutComplete]);
+
+  const handleMetricBadge = useCallback((badgeText) => {
+    setLastD1Badge(badgeText);
+  }, []);
+
+  const handleIssuedCertificatesSuccess = useCallback(
+    (issuedRows, count) => {
+      const issuedCount = Number(count) || (Array.isArray(issuedRows) ? issuedRows.length : 0);
+      if (Array.isArray(issuedRows) && issuedRows.length > 0 && !certActiveQuery) {
+        setCertsList((prev) => {
+          const seenIds = new Set(issuedRows.map((row) => row.id));
+          const merged = [...issuedRows, ...prev.filter((row) => !seenIds.has(row.id))];
+          return merged.slice(0, PAGE_LIMIT);
+        });
+      }
+      if (issuedCount > 0) {
+        setSummary((prev) =>
+          prev
+            ? {
+                ...prev,
+                issued_certs_count: (Number(prev.issued_certs_count) || 0) + issuedCount,
+              }
+            : prev
+        );
+      }
+    },
+    [certActiveQuery]
+  );
+
+  const handlePublishedSuccess = useCallback((nextVersion) => {
+    setSummary((prev) =>
+      prev
+        ? {
+            ...prev,
+            public_publish_version: nextVersion,
+            updated_at: new Date().toISOString(),
+          }
+        : prev
+    );
+  }, []);
 
   // Beranda: HANYA memanggil GET /api/admin/summary (1 Read D1)
   const loadSummary = useCallback(async () => {
@@ -579,6 +640,8 @@ export default function AdminDashboard({ user, onLogoutComplete }) {
     { id: 'users', label: 'Kelola Pengguna', shortLabel: 'Pengguna', icon: <UsersIcon /> },
     { id: 'classes', label: 'Kelas & Angkatan', shortLabel: 'Kelas', icon: <ClassIcon /> },
     { id: 'certificates', label: 'Cari Sertifikat', shortLabel: 'Sertifikat', icon: <CertIcon /> },
+    { id: 'contents', label: 'Konten Publik', shortLabel: 'Konten', icon: <ContentIcon /> },
+    { id: 'audit', label: 'Audit Kuota D1', shortLabel: 'Audit', icon: <AuditIcon /> },
   ];
 
   return (
@@ -590,7 +653,9 @@ export default function AdminDashboard({ user, onLogoutComplete }) {
       activeTab={activeTab}
       onTabChange={handleTabChange}
       syncBadgeText={lastD1Badge}
-      onSyncClick={handleHeaderRefresh}
+      onSyncClick={
+        activeTab === 'contents' || activeTab === 'audit' ? undefined : handleHeaderRefresh
+      }
       syncLabel="Muat Ulang Tab"
       syncing={summaryLoading || usersLoading || classesLoading || certsLoading}
       onLogoutComplete={onLogoutComplete}
@@ -1332,9 +1397,16 @@ export default function AdminDashboard({ user, onLogoutComplete }) {
         </div>
       )}
 
-      {/* TAB 4: CARI SERTIFIKAT (LAZY) */}
+      {/* TAB 4: PENERBITAN & CARI SERTIFIKAT (LAZY) */}
       {activeTab === 'certificates' && (
-        <section className="bg-white border border-warm-border rounded-2xl p-5 sm:p-6 space-y-4">
+        <div className="space-y-6">
+          <AdminCertIssuePanel
+            onIssuedSuccess={handleIssuedCertificatesSuccess}
+            onUnauthorized={handleUnauthorized}
+            onMetricBadge={handleMetricBadge}
+          />
+
+          <section className="bg-white border border-warm-border rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h2 className="font-display font-bold text-navy-primary text-lg">
@@ -1471,8 +1543,22 @@ export default function AdminDashboard({ user, onLogoutComplete }) {
               </div>
             </div>
           )}
-        </section>
+          </section>
+        </div>
       )}
+
+      {/* TAB 5: KONTEN PUBLIK & PUBLIKASI EDGE (LAZY) */}
+      {activeTab === 'contents' && (
+        <AdminPublicContentPanel
+          publishVersion={summary?.public_publish_version ?? 1}
+          onPublishedSuccess={handlePublishedSuccess}
+          onUnauthorized={handleUnauthorized}
+          onMetricBadge={handleMetricBadge}
+        />
+      )}
+
+      {/* TAB 6: AUDIT KUOTA D1 IN-MEMORY (0 READ D1) */}
+      {activeTab === 'audit' && <AdminQuotaAuditPanel />}
     </PortalLayout>
   );
 }
