@@ -72,10 +72,11 @@ export async function onRequestGet({ request, env }) {
     return jsonResponse(
       {
         found: false,
-        error: 'Layanan verifikasi sertifikat belum tersedia.',
+        error: 'Layanan basis data Cloudflare D1 (env.DB) tidak tersedia.',
+        code: 'D1_UNAVAILABLE',
       },
       {
-        status: 500,
+        status: 503,
         headers: {
           'Cache-Control': 'no-store',
           'X-Edge-Cache': 'MISS',

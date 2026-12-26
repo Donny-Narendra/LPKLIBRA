@@ -85,6 +85,37 @@ export class AuthError extends Error {
 }
 
 /**
+ * Error eksplisit ketika binding Cloudflare D1 (env.DB) tidak tersedia (fail loudly HTTP 503).
+ */
+export class DbUnavailableError extends Error {
+  constructor(
+    message = 'Layanan basis data Cloudflare D1 (env.DB) tidak tersedia. Pastikan binding DB aktif.'
+  ) {
+    super(message);
+    this.name = 'DbUnavailableError';
+    this.status = 503;
+  }
+
+  toResponse(extraHeaders = {}) {
+    return jsonResponse(
+      { error: this.message, code: 'D1_UNAVAILABLE' },
+      { status: 503, headers: extraHeaders, d1Metrics: { reads: 0, writes: 0 } }
+    );
+  }
+}
+
+/**
+ * Memastikan binding Cloudflare D1 (`env.DB`) tersedia sebelum operasi database.
+ * Melempar DbUnavailableError (HTTP 503) bila tidak tersedia.
+ */
+export function requireDb(env) {
+  if (!env?.DB || typeof env.DB.prepare !== 'function') {
+    throw new DbUnavailableError();
+  }
+  return env.DB;
+}
+
+/**
  * Verifikasi sesi dari cookie HttpOnly `lpk_session` dan peran RBAC.
  * Murni stateless JWT verification — 0 Read D1.
  */

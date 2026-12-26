@@ -7,7 +7,7 @@
  * - Mem-prime Penanda Versi Cloudflare Edge agar reload berikutnya 0 Read D1.
  */
 
-import { AuthError, jsonResponse, requireAuth } from '../../_lib/auth.js';
+import { AuthError, DbUnavailableError, jsonResponse, requireAuth, requireDb } from '../../_lib/auth.js';
 import { createD1Tracker } from '../../_lib/d1Metrics.js';
 import { getEdgeVersion, setEdgeVersion } from '../../_lib/edgeVersion.js';
 
@@ -47,7 +47,7 @@ export async function onRequestGet({ request, env }) {
 
     // Parameter client `student_id` sengaja diabaikan; identitas selalu berasal dari JWT.
     const studentId = auth.userId;
-    db = createD1Tracker(env.DB);
+    db = createD1Tracker(requireDb(env));
 
     // Query 1: Delta Sync kepesertaan & raport via idx_enrollments_student_ver.
     const enrollmentsResult = await db
@@ -151,7 +151,7 @@ export async function onRequestGet({ request, env }) {
       { status: 200, d1Metrics: db }
     );
   } catch (err) {
-    if (err instanceof AuthError) {
+    if (err instanceof AuthError || err instanceof DbUnavailableError) {
       return err.toResponse();
     }
     return jsonResponse(

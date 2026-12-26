@@ -78,12 +78,15 @@ export async function portalRequest(url, options = {}) {
     });
 
     let data = null;
+    let jsonParseFailed = false;
+    const contentType = (response.headers.get('content-type') || '').toLowerCase();
     const text = await response.text();
     if (text) {
       try {
         data = JSON.parse(text);
       } catch {
         data = null;
+        jsonParseFailed = true;
       }
     }
 
@@ -94,10 +97,26 @@ export async function portalRequest(url, options = {}) {
         data,
         error:
           (data && typeof data.error === 'string' && data.error) ||
-          'Permintaan gagal diproses oleh server.',
+          `Permintaan gagal diproses oleh server (HTTP ${response.status}).`,
         d1Reads,
         d1Writes,
         edgeCache,
+      };
+    }
+
+    // Fail loudly: cegah respons non-JSON (mis. fallback HTML dari Vite dev server tanpa Wrangler)
+    // dianggap sebagai sukses palsu.
+    const isJsonContentType = contentType.includes('application/json');
+    if (jsonParseFailed || (text && !isJsonContentType)) {
+      return {
+        ok: false,
+        status: 503,
+        data: null,
+        error:
+          'Server API tidak mengembalikan JSON yang valid (HTTP 503). Pastikan aplikasi dijalankan melalui Cloudflare Pages / Wrangler dengan binding D1 aktif.',
+        d1Reads: 0,
+        d1Writes: 0,
+        edgeCache: null,
       };
     }
 

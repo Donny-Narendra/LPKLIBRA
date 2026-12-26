@@ -1,62 +1,83 @@
 import { useState } from 'react';
-import { NAV_LINKS, SITE, waUrl } from '../data/siteContent';
+import { Link, NavLink } from 'react-router-dom';
+import { NAV_LINKS, SITE } from '../data/siteContent';
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-        <a href="#top" className="flex items-center gap-2.5">
-          <span className="w-9 h-9 rounded-lg bg-brand-blue text-white flex items-center justify-center font-display font-extrabold text-lg">
+    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-warm-border">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <Link to="/" className="flex items-center gap-2.5 shrink-0">
+          <span className="w-9 h-9 rounded-lg bg-navy-primary text-white flex items-center justify-center font-display font-extrabold text-lg">
             L
           </span>
           <div className="leading-tight">
-            <div className="font-display font-bold text-brand-navy text-base sm:text-lg">
+            <div className="font-display font-bold text-navy-primary text-base sm:text-lg">
               {SITE.brandName}
             </div>
             <div className="text-[11px] text-slate-500 hidden sm:block">
               {SITE.subtitle}
             </div>
           </div>
-        </a>
+        </Link>
 
-        <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+        <nav
+          aria-label="Navigasi utama"
+          className="hidden lg:flex items-center gap-5 text-sm font-medium text-slate-600"
+        >
           {NAV_LINKS.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              className="hover:text-brand-blue transition"
+            <NavLink
+              key={link.to}
+              to={link.to}
+              end={link.end}
+              className={({ isActive }) =>
+                `transition py-1 ${
+                  isActive
+                    ? 'text-navy-primary font-semibold border-b-2 border-cta-terracotta'
+                    : 'hover:text-navy-primary'
+                }`
+              }
             >
               {link.label}
-            </a>
+            </NavLink>
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
-          <a
-            href={waUrl(
-              'Halo Admin LPK Libra Ngawi, saya ingin cek kuota dan jadwal pelatihan komputer.',
-            )}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 bg-brand-green hover:bg-brand-greenDark text-white text-sm font-semibold px-3.5 sm:px-4 py-2 rounded-lg transition shadow-sm"
+        <div className="flex items-center gap-2.5">
+          <Link
+            to="/login"
+            className="inline-flex items-center justify-center bg-navy-primary hover:bg-navy-dark text-white text-sm font-semibold px-4 py-2 rounded-lg transition shadow-sm min-h-[40px]"
           >
-            <span className="hidden sm:inline">Daftar via WhatsApp</span>
-            <span className="sm:hidden">WhatsApp</span>
-          </a>
+            Masuk
+          </Link>
 
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
-            aria-label="Toggle menu"
-            className="md:hidden p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50"
+            aria-label="Buka menu navigasi"
+            aria-expanded={open}
+            className="lg:hidden p-2.5 rounded-lg border border-warm-border text-navy-primary hover:bg-warm-alt min-w-[44px] min-h-[44px] flex items-center justify-center"
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+            <svg
+              className="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              viewBox="0 0 24 24"
+            >
               {open ? (
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M6 18L18 6M6 6l12 12"
+                />
               ) : (
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M4 6h16M4 12h16M4 18h16"
+                />
               )}
             </svg>
           </button>
@@ -64,16 +85,23 @@ export default function Navbar() {
       </div>
 
       {open && (
-        <div className="md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-2">
+        <div className="lg:hidden border-t border-warm-border bg-white px-4 py-3 space-y-1 shadow-sm">
           {NAV_LINKS.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
+            <NavLink
+              key={link.to}
+              to={link.to}
+              end={link.end}
               onClick={() => setOpen(false)}
-              className="block py-2 text-sm font-medium text-slate-700 hover:text-brand-blue"
+              className={({ isActive }) =>
+                `block px-3 py-3 rounded-lg text-sm font-medium min-h-[44px] ${
+                  isActive
+                    ? 'bg-navy-soft text-navy-primary font-semibold'
+                    : 'text-slate-700 hover:bg-warm-alt'
+                }`
+              }
             >
               {link.label}
-            </a>
+            </NavLink>
           ))}
         </div>
       )}

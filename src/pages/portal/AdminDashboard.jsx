@@ -5,6 +5,10 @@ import AdminCertIssuePanel from '../../components/admin/AdminCertIssuePanel';
 import AdminPublicContentPanel from '../../components/admin/AdminPublicContentPanel';
 import AdminQuotaAuditPanel from '../../components/admin/AdminQuotaAuditPanel';
 import { clearD1AuditLog } from '../../lib/d1AuditLog';
+import {
+  detectLegacyLocalUsers,
+  removeLegacyLocalUserKeys,
+} from '../../lib/legacyMigration';
 import { portalGet, portalPost } from '../../lib/portalApi';
 import { clearAllPortalCaches } from '../../lib/portalStorage';
 
@@ -149,6 +153,12 @@ export default function AdminDashboard({ user, onLogoutComplete }) {
   const [certSearchInput, setCertSearchInput] = useState('');
   const [certActiveQuery, setCertActiveQuery] = useState('');
   const [certPage, setCertPage] = useState(1);
+
+  // 5. State Banner Satu Kali: Migrasi Data Lokal ke D1
+  const [legacyLocalData, setLegacyLocalData] = useState(() => detectLegacyLocalUsers());
+  const [legacyFallbackPassword, setLegacyFallbackPassword] = useState('');
+  const [migratingLegacy, setMigratingLegacy] = useState(false);
+  const [legacyMigrationNotice, setLegacyMigrationNotice] = useState(null);
 
   const handleUnauthorized = useCallback(() => {
     clearAllPortalCaches();
@@ -619,6 +629,90 @@ export default function AdminDashboard({ user, onLogoutComplete }) {
     loadCertificates({ certNumber: certSearchInput, page: 1 });
   }
 
+  async function handleMigrateLegacyUsers() {
+    if (migratingLegacy || !legacyLocalData?.users?.length) return;
+
+    const preparedUsers = legacyLocalData.users.map((u) => ({
+      ...u,
+      password:
+        typeof u.password === 'string' && u.password.length >= 8
+          ? u.password
+          : legacyFallbackPassword,
+    }));
+
+    const missingPasswordUser = preparedUsers.find(
+      (u) => typeof u.password !== 'string' || u.password.length < 8
+    );
+    if (missingPasswordUser) {
+      setLegacyMigrationNotice({
+        type: 'error',
+        text: `Akun ${missingPasswordUser.login_id} tidak memiliki kata sandi minimal 8 karakter. Isi kata sandi sementara sebelum migrasi.`,
+      });
+      return;
+    }
+
+    setMigratingLegacy(true);
+    setLegacyMigrationNotice(null);
+
+    const res = await portalPost('/api/admin/migrate-local-data', {
+      users: preparedUsers,
+    });
+
+    if (!mountedRef.current) return;
+
+    if (res.status === 401) {
+      handleUnauthorized();
+      return;
+    }
+
+    if (!res.ok) {
+      setLegacyMigrationNotice({
+        type: 'error',
+        text: res.error || 'Gagal memigrasikan data lokal ke Cloudflare D1.',
+      });
+      setMigratingLegacy(false);
+      return;
+    }
+
+    // Hapus kunci mock lama dari localStorage HANYA setelah D1 mengonfirmasi sukses.
+    removeLegacyLocalUserKeys(legacyLocalData.keys);
+    setLegacyLocalData({ keys: [], users: [] });
+    setLegacyFallbackPassword('');
+
+    const migratedRows = Array.isArray(res.data?.migrated) ? res.data.migrated : [];
+    const migratedCount = Number(res.data?.migrated_count ?? migratedRows.length);
+    const skippedCount = Number(res.data?.skipped_count ?? 0);
+    const activeStudentsIncrement = Number(res.data?.active_students_increment ?? 0);
+
+    if (activeStudentsIncrement > 0) {
+      setSummary((prev) =>
+        prev
+          ? {
+              ...prev,
+              active_students_count:
+                (Number(prev.active_students_count) || 0) + activeStudentsIncrement,
+            }
+          : prev
+      );
+    }
+
+    if (usersLoaded && !userActiveQuery && migratedRows.length > 0) {
+      const matchingRoleRows = migratedRows.filter((u) => u.role === userRoleFilter);
+      if (matchingRoleRows.length > 0) {
+        setUsersList((prev) => [...matchingRoleRows, ...prev].slice(0, PAGE_LIMIT));
+      }
+    }
+
+    setLastD1Badge(`Migrasi lokal (${res.d1Writes} Write D1)`);
+    setLegacyMigrationNotice({
+      type: 'success',
+      text: `Migrasi ke Cloudflare D1 selesai: ${migratedCount} akun dimigrasi${
+        skippedCount > 0 ? `, ${skippedCount} dilewati (sudah ada di D1)` : ''
+      }. Kunci lokal lama telah dibersihkan otomatis (${res.d1Writes} Write D1).`,
+    });
+    setMigratingLegacy(false);
+  }
+
   function handleHeaderRefresh() {
     if (activeTab === 'summary') {
       loadSummary();
@@ -660,6 +754,80 @@ export default function AdminDashboard({ user, onLogoutComplete }) {
       syncing={summaryLoading || usersLoading || classesLoading || certsLoading}
       onLogoutComplete={onLogoutComplete}
     >
+      {/* BANNER SATU KALI: MIGRASI DATA LOKAL KE D1 */}
+      {legacyLocalData.users.length > 0 && (
+        <section
+          aria-label="Migrasi Data Lokal ke D1"
+          className="mb-6 rounded-2xl border border-cta-honey bg-cta-honeySoft p-5 shadow-sm"
+        >
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div className="space-y-1">
+              <h2 className="font-display font-bold text-navy-primary text-base">
+                Migrasi Data Lokal ke D1
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-700">
+                Terdeteksi <strong>{legacyLocalData.users.length}</strong> data akun lama di{' '}
+                <span className="font-mono text-xs">localStorage</span> (kunci:{' '}
+                <span className="font-mono text-xs">{legacyLocalData.keys.join(', ')}</span>).
+                Klik tombol di samping untuk memindahkan seluruh akun ke Cloudflare D1 dengan
+                enkripsi server (PBKDF2-SHA256 &amp; AES-GCM-256) lalu membersihkan kunci lokal lama.
+              </p>
+              {legacyLocalData.users.some(
+                (u) => typeof u.password !== 'string' || u.password.length < 8
+              ) && (
+                <div className="pt-2 max-w-sm">
+                  <label
+                    htmlFor="legacy-fallback-password"
+                    className="block text-xs font-semibold text-navy-primary mb-1"
+                  >
+                    Kata sandi sementara (untuk akun lokal tanpa sandi, min. 8 karakter)
+                  </label>
+                  <input
+                    id="legacy-fallback-password"
+                    type="password"
+                    minLength={8}
+                    value={legacyFallbackPassword}
+                    onChange={(e) => setLegacyFallbackPassword(e.target.value)}
+                    placeholder="Minimal 8 karakter"
+                    className="w-full rounded-xl border border-warm-border bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-navy-primary"
+                  />
+                </div>
+              )}
+            </div>
+            <div className="shrink-0">
+              <button
+                type="button"
+                onClick={handleMigrateLegacyUsers}
+                disabled={migratingLegacy}
+                className="w-full lg:w-auto px-4 py-2.5 rounded-xl bg-cta-terracotta hover:bg-cta-terracottaDark text-white text-sm font-semibold transition disabled:opacity-60"
+              >
+                {migratingLegacy ? 'Memigrasikan ke D1...' : 'Migrasi Data Lokal ke D1'}
+              </button>
+            </div>
+          </div>
+
+          {legacyMigrationNotice && legacyMigrationNotice.type === 'error' && (
+            <div
+              role="alert"
+              className="mt-3 rounded-xl bg-cta-terracottaSoft border border-cta-terracotta/30 px-3.5 py-2.5 text-xs sm:text-sm text-cta-terracottaDark"
+            >
+              {legacyMigrationNotice.text}
+            </div>
+          )}
+        </section>
+      )}
+
+      {legacyMigrationNotice &&
+        legacyMigrationNotice.type === 'success' &&
+        legacyLocalData.users.length === 0 && (
+          <div
+            role="status"
+            className="mb-6 rounded-2xl bg-status-greenSoft border border-status-green/30 px-4 py-3 text-sm text-status-green"
+          >
+            {legacyMigrationNotice.text}
+          </div>
+        )}
+
       {/* TAB 1: BERANDA RINGKASAN (1 READ D1) */}
       {activeTab === 'summary' && (
         <section className="space-y-6">

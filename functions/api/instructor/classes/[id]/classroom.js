@@ -7,7 +7,7 @@
  *   lalu kembalikan objek kelas terbaru langsung (0 Read pasca-simpan).
  */
 
-import { AuthError, jsonResponse, requireAuth } from '../../../../_lib/auth.js';
+import { AuthError, DbUnavailableError, jsonResponse, requireAuth, requireDb } from '../../../../_lib/auth.js';
 import { createD1Tracker } from '../../../../_lib/d1Metrics.js';
 import { bumpEdgeVersion, getEdgeVersion } from '../../../../_lib/edgeVersion.js';
 
@@ -77,7 +77,7 @@ export async function onRequestPatch({ request, env, params }) {
     }
 
     const normalizedUrl = validation.value;
-    db = createD1Tracker(env.DB);
+    db = createD1Tracker(requireDb(env));
 
     const existing = await db
       .prepare(
@@ -189,7 +189,7 @@ export async function onRequestPatch({ request, env, params }) {
       { status: 200, d1Metrics: db }
     );
   } catch (err) {
-    if (err instanceof AuthError) {
+    if (err instanceof AuthError || err instanceof DbUnavailableError) {
       return err.toResponse();
     }
     return jsonResponse(

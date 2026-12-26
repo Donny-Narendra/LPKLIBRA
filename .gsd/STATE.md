@@ -4,8 +4,8 @@
 
 ## Current Position
 - **Milestone:** LPK Libra v2 — Web Marketing Hangat & Portal Akademik Hemat Kuota D1
-- **Current Phase:** Phase 2 — Fondasi Database Cloudflare D1 (7 tabel, 7 indeks), Auth Stateless Terenkripsi, Penanda Versi Cloudflare Edge, & Portal 3 Peran
-- **Phase Status:** In Progress — Waves 1–3 & Wave 4 Task 1 Built & Verified (9/9 E2E Audit PASS); Paused at Plan 2.6 Task 2 (`checkpoint:human-verify`)
+- **Current Phase:** Phase 3 — Sertifikasi Online (PDF Client-Side + Edge Cache), Publikasi Edge Admin, & Audit Kuota D1
+- **Phase Status:** Complete (Waves 1–4 & Browser Checkpoint Approved)
 - **Spec Status:** `FINALIZED` (`.gsd/SPEC.md`)
 
 ## Progress Summary
@@ -13,7 +13,7 @@
 |-------|------|--------|
 | 1 | Marketing Publik & UI/UX Hangat (0 Read D1) | In Progress (Tasks 1–5 Built; Checkpoint Visual Pending) |
 | 2 | Fondasi Database Cloudflare D1 (7 tabel, 7 indeks), Auth Stateless Terenkripsi, Penanda Versi Cloudflare Edge, & Portal 3 Peran | In Progress (9/9 Automated Audit PASS; Paused at Browser Checkpoint) |
-| 3 | Sertifikasi Online (PDF Client-Side + Edge Cache), Publikasi Edge Admin, & Audit Kuota D1 | Not Started |
+| 3 | Sertifikasi Online (PDF Client-Side + Edge Cache), Publikasi Edge Admin, & Audit Kuota D1 | Complete |
 
 ## Completed Milestones / Setup
 - [x] `.gsd/SPEC.md` berstatus `FINALIZED`.
@@ -26,6 +26,11 @@
 - [x] `/execute 2` Wave 2 (`e445bc5`) — Backend API Siswa, Instruktur, & Admin.
 - [x] `/execute 2` Wave 3 (`124f7e7`) — Client Sync Engine (0-Read Reload), Lab-Safe Login, & UI 3 Portal.
 - [x] `/execute 2` Wave 4 Task 1 — `npm run test:phase2` lulus **9/9 skenario** (termasuk uji idempotensi run 2) terhadap local `wrangler pages dev` + local D1.
+- [x] `/plan 3` selesai — 6 atomic plans (`01-PLAN.md` – `06-PLAN.md`) across 4 waves + indeks `.gsd/phases/3/PLAN.md`.
+- [x] `/execute 3` Wave 1 (`fc6701f`..`53d46e8`) — Edge Cache helper, class roster GET, batch certificate issuance, public cert verify (1-Read → 0-Read).
+- [x] `/execute 3` Wave 2 (`7bfd128`..`e25bcd3`) — Admin contents CRUD + Publish-to-Edge + Public Content GET (0-Read), client-side PDF (`jspdf`+`qrcode` dynamic import), StudentDashboard PDF button, live `/cek-sertifikat`.
+- [x] `/execute 3` Wave 3 (`8adf387`..`094e721`) — Public content Edge consumer + integrasi `/`, `/blog`, `/marketplace`, `/robotika`, ring buffer audit D1, mobile nav 6 tab, 3 panel Admin modular + lazy tabs.
+- [x] `/execute 3` Wave 4 Task 1 (`b23ad84`, `35e28b5`) — `npm run test:phase3` lulus 9/9 skenario E2E & audit kuota D1 terhadap local `wrangler pages dev` + local D1.
 
 ## Key Architectural Constraints (Active)
 - **0 Read D1** untuk seluruh halaman publik & saat *reload* portal tanpa perubahan (via Penanda Versi Cloudflare Edge — Opsi B).
@@ -35,4 +40,4 @@
 - **Auth Stateless & Enkripsi Web Crypto Native:** PBKDF2-SHA256 (100k iterasi), AES-GCM-256 (`contact_encrypted`), HMAC-SHA256 (`contact_blind_index`), HS256 JWT `HttpOnly` cookie.
 
 ## Next Action
-Selesaikan **Plan 2.6 Task 2 (`checkpoint:human-verify`)** di browser DevTools (`npm run pages:dev`), lalu jalankan `/verify 2` atau lanjut ke `/plan 3`.
+Fase 3 selesai dan disetujui. Jalankan `/verify 3` untuk audit independen akhir jika diperlukan.

@@ -147,8 +147,8 @@ export async function onRequestPatch({ request, env, params }) {
 
   if (!env?.DB) {
     return jsonResponse(
-      { error: 'Layanan basis data belum tersedia.' },
-      { status: 500, d1Metrics: { reads: 0, writes: 0 } }
+      { error: 'Layanan basis data Cloudflare D1 (env.DB) tidak tersedia.', code: 'D1_UNAVAILABLE' },
+      { status: 503, d1Metrics: { reads: 0, writes: 0 } }
     );
   }
 
@@ -417,8 +417,8 @@ export async function onRequestDelete({ request, env, params }) {
 
   if (!env?.DB) {
     return jsonResponse(
-      { error: 'Layanan basis data belum tersedia.' },
-      { status: 500, d1Metrics: { reads: 0, writes: 0 } }
+      { error: 'Layanan basis data Cloudflare D1 (env.DB) tidak tersedia.', code: 'D1_UNAVAILABLE' },
+      { status: 503, d1Metrics: { reads: 0, writes: 0 } }
     );
   }
 

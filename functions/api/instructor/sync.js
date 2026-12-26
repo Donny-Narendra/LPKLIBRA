@@ -7,7 +7,7 @@
  * - Tidak pernah mengirim password_hash, contact_encrypted, atau contact_blind_index.
  */
 
-import { AuthError, jsonResponse, requireAuth } from '../../_lib/auth.js';
+import { AuthError, DbUnavailableError, jsonResponse, requireAuth, requireDb } from '../../_lib/auth.js';
 import { createD1Tracker } from '../../_lib/d1Metrics.js';
 import { getEdgeVersion, setEdgeVersion } from '../../_lib/edgeVersion.js';
 
@@ -88,7 +88,7 @@ export async function onRequestGet({ request, env }) {
         );
       }
 
-      db = createD1Tracker(env.DB);
+      db = createD1Tracker(requireDb(env));
       const archiveResult = await db
         .prepare(
           `SELECT c.id, c.program_id, c.instructor_id, c.batch_code, c.schedule_text, c.classroom_url, c.status, c.row_version, c.updated_at,
@@ -129,7 +129,7 @@ export async function onRequestGet({ request, env }) {
       );
     }
 
-    db = createD1Tracker(env.DB);
+    db = createD1Tracker(requireDb(env));
 
     // Ambil ruang lingkup kelas aktif instruktur via prefix (instructor_id, status) pada idx_classes_instructor_status_ver.
     // Selalu membaca daftar kelas aktif terlebih dahulu agar delta sync enrollment tidak terlewat
@@ -205,7 +205,7 @@ export async function onRequestGet({ request, env }) {
       { status: 200, d1Metrics: db }
     );
   } catch (err) {
-    if (err instanceof AuthError) {
+    if (err instanceof AuthError || err instanceof DbUnavailableError) {
       return err.toResponse();
     }
     return jsonResponse(

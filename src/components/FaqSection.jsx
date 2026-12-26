@@ -5,13 +5,16 @@ export default function FaqSection() {
   const [openIndex, setOpenIndex] = useState(0);
 
   return (
-    <section id="faq" className="max-w-[820px] mx-auto px-4 sm:px-6 py-14 sm:py-16">
+    <section id="faq" className="max-w-[840px] mx-auto px-4 sm:px-6 py-14 sm:py-20">
       <div className="text-center mb-10">
-        <h2 className="font-display font-bold text-brand-navy text-2xl sm:text-3xl mb-2">
-          Pertanyaan yang Sering Diajukan
+        <div className="text-xs font-semibold uppercase tracking-wider text-cta-terracotta mb-2">
+          Pertanyaan Umum
+        </div>
+        <h2 className="font-display font-bold text-navy-primary text-2xl sm:text-3xl mb-2">
+          Hal yang Paling Sering Ditanyakan Sebelum Daftar
         </h2>
         <p className="text-slate-600 text-sm sm:text-base">
-          Informasi penting sebelum Anda mendaftar.
+          Jawaban singkat dan jujur agar Anda yakin memilih jalur yang tepat.
         </p>
       </div>
 
@@ -21,17 +24,17 @@ export default function FaqSection() {
           return (
             <div
               key={item.q}
-              className="bg-white border border-slate-200 rounded-xl overflow-hidden"
+              className="bg-white border border-warm-border rounded-xl overflow-hidden"
             >
               <button
                 type="button"
                 onClick={() => setOpenIndex(isOpen ? -1 : idx)}
                 aria-expanded={isOpen}
-                className="w-full text-left p-5 font-display font-semibold text-brand-navy flex justify-between items-center gap-4 hover:bg-slate-50 transition"
+                className="w-full text-left p-5 font-display font-semibold text-navy-primary flex justify-between items-center gap-4 hover:bg-warm-alt/60 transition min-h-[56px]"
               >
                 <span>{item.q}</span>
                 <span
-                  className={`text-brand-blue transition-transform ${
+                  className={`text-cta-terracotta transition-transform shrink-0 ${
                     isOpen ? 'rotate-180' : ''
                   }`}
                 >

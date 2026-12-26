@@ -4,15 +4,27 @@ export default {
   theme: {
     extend: {
       colors: {
-        brand: {
-          navy: '#0F172A',
-          blue: '#1E3A8A',
-          blueDark: '#00236F',
-          blueLight: '#EFF6FF',
-          green: '#16A34A',
-          greenDark: '#15803D',
-          greenLight: '#F0FDF4',
-          canvas: '#F8FAFC',
+        warm: {
+          canvas: '#FAF8F5',
+          surface: '#FFFFFF',
+          alt: '#F3EFE8',
+          border: '#E7E1D6',
+        },
+        navy: {
+          primary: '#1B365D',
+          dark: '#122642',
+          soft: '#EEF2F7',
+        },
+        cta: {
+          terracotta: '#D96B27',
+          terracottaDark: '#B8561B',
+          terracottaSoft: '#FEF3EB',
+          honey: '#D99B26',
+          honeySoft: '#FEF9EC',
+        },
+        status: {
+          green: '#2E7D5B',
+          greenSoft: '#ECFDF5',
         },
       },
       fontFamily: {

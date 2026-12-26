@@ -1,31 +1,59 @@
+import { Link } from 'react-router-dom';
 import { SITE, waUrl } from '../data/siteContent';
 
 export default function Footer() {
   return (
-    <footer id="lokasi" className="bg-brand-navy text-slate-300">
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-12 grid md:grid-cols-3 gap-8">
-        <div>
+    <footer id="lokasi" className="bg-navy-dark text-slate-300 border-t border-navy-primary">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-12 grid md:grid-cols-4 gap-8">
+        <div className="md:col-span-1">
           <div className="font-display font-bold text-white text-xl mb-2">
             {SITE.brandName}
           </div>
-          <p className="text-sm text-slate-400 leading-relaxed">
-            Berperan aktif mendukung pendidikan STEM di Ngawi sejak tahun 2007.
-            Terdaftar resmi sebagai LKP Libra Computer.
+          <p className="text-sm text-slate-300 leading-relaxed">
+            Lembaga pelatihan keterampilan digital terapan di Ngawi sejak 2007.
+            Lebih dari 2.500 alumni lintas perkantoran, bisnis, dan robotika.
           </p>
         </div>
 
         <div>
-          <div className="font-display font-semibold text-white mb-2">
+          <div className="font-display font-semibold text-white mb-3">Program</div>
+          <ul className="space-y-2 text-sm">
+            <li>
+              <Link to="/perkantoran-bisnis" className="hover:text-white transition">
+                Perkantoran Modern (Office &amp; Workspace)
+              </Link>
+            </li>
+            <li>
+              <Link to="/perkantoran-bisnis#bisnis" className="hover:text-white transition">
+                Aplikasi Bisnis (ERP, Toserba &amp; Koperasi)
+              </Link>
+            </li>
+            <li>
+              <Link to="/robotika" className="hover:text-white transition">
+                Kelompok Robotika (Ekskul, Custom &amp; Kit)
+              </Link>
+            </li>
+            <li>
+              <Link to="/marketplace" className="hover:text-white transition">
+                Kreasi Alumni &amp; Kit Robotika
+              </Link>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <div className="font-display font-semibold text-white mb-3">
             Lokasi &amp; Kontak
           </div>
-          <p className="text-sm text-slate-400 mb-2">{SITE.address}</p>
+          <p className="text-sm text-slate-300 mb-1.5">{SITE.address}</p>
+          <p className="text-xs text-amber-200 mb-3">({SITE.landmark})</p>
           <p className="text-sm">
-            WhatsApp:{' '}
+            WhatsApp Admin:{' '}
             <a
-              href={waUrl('Halo Admin LPK Libra Ngawi.')}
+              href={waUrl('office')}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-emerald-400 hover:underline font-medium"
+              className="text-emerald-300 hover:underline font-medium"
             >
               {SITE.whatsappDisplay}
             </a>
@@ -33,10 +61,15 @@ export default function Footer() {
         </div>
 
         <div>
-          <div className="font-display font-semibold text-white mb-2">
+          <div className="font-display font-semibold text-white mb-3">
             Tautan Resmi
           </div>
           <ul className="space-y-2 text-sm">
+            <li>
+              <Link to="/cek-sertifikat" className="hover:text-white transition">
+                Cek Keaslian Sertifikat Online
+              </Link>
+            </li>
             <li>
               <a
                 href={SITE.links.maps}
@@ -71,8 +104,8 @@ export default function Footer() {
         </div>
       </div>
 
-      <div className="border-t border-slate-800 py-5 text-center text-xs text-slate-500 px-4">
-        © 2026 LPK Libra Ngawi — Mendukung Pendidikan STEM sejak 2007.
+      <div className="border-t border-white/10 py-5 text-center text-xs text-slate-400 px-4">
+        © 2026 {SITE.legalName} — {SITE.landmark}.
       </div>
     </footer>
   );
