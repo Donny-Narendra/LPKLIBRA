@@ -1,0 +1,234 @@
+import { useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { ROBOTICS_TIERS, waUrl } from '../data/siteContent';
+import { MARKETPLACE_ITEMS } from '../data/marketplaceItems';
+import {
+  isSafeImageUrl,
+  splitParagraphs,
+  usePublicContent,
+} from '../lib/publicContent';
+
+export default function RoboticsPage() {
+  const { items } = usePublicContent();
+
+  const customCases = useMemo(() => {
+    const publishedCases = items.custom_project.map((row) => ({
+      id: `cms-${row.id}`,
+      title: row.title,
+      desc: row.summary || splitParagraphs(row.body)[0] || '',
+      imageUrl: isSafeImageUrl(row.image_url) ? row.image_url : '',
+    }));
+
+    const seenTitles = new Set();
+    const merged = [];
+
+    for (const item of publishedCases) {
+      const key = (item.title || '').trim().toLowerCase();
+      if (key && !seenTitles.has(key)) {
+        seenTitles.add(key);
+        merged.push(item);
+      }
+    }
+
+    for (const item of ROBOTICS_TIERS.tier2.cases) {
+      const key = (item.title || '').trim().toLowerCase();
+      if (!seenTitles.has(key)) {
+        seenTitles.add(key);
+        merged.push(item);
+      }
+    }
+
+    return merged;
+  }, [items.custom_project]);
+
+  const roboticsKits = useMemo(() => {
+    const staticKits = MARKETPLACE_ITEMS.filter(
+      (item) => item.category === 'kit-robotika',
+    );
+    const publishedKits = items.kit_robotika.map((row) => ({
+      id: `cms-${row.id}`,
+      slug: row.slug || '',
+      categoryLabel: 'Kit Robotika',
+      title: row.title,
+      summary: row.summary || splitParagraphs(row.body)[0] || '',
+      imageUrl: isSafeImageUrl(row.image_url) ? row.image_url : '',
+      waIntent: 'robotika_custom',
+      ctaLabel: 'Pesan Kit via WhatsApp',
+    }));
+
+    const seen = new Set();
+    const merged = [];
+
+    for (const kit of publishedKits) {
+      const key = kit.slug || kit.id;
+      if (key && !seen.has(key)) {
+        seen.add(key);
+        merged.push(kit);
+      }
+    }
+
+    for (const kit of staticKits) {
+      if (!seen.has(kit.id)) {
+        seen.add(kit.id);
+        merged.push(kit);
+      }
+    }
+
+    return merged.slice(0, 6);
+  }, [items.kit_robotika]);
+
+  return (
+    <div>
+      {/* 1. LAYAR ATAS (Sub-Prioritas #1): Kelas & Ekskul Pelajar/Sekolah */}
+      <section className="bg-warm-canvas border-b border-warm-border py-12 sm:py-16 lg:py-20">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-7">
+            <div className="inline-block bg-status-greenSoft text-status-green text-xs font-semibold px-3.5 py-1.5 rounded-full border border-emerald-200/70 mb-4">
+              {ROBOTICS_TIERS.tier1.badge}
+            </div>
+            <h1 className="font-display font-extrabold text-navy-primary text-3xl sm:text-4xl leading-tight mb-4">
+              {ROBOTICS_TIERS.tier1.title}
+            </h1>
+            <p className="text-slate-600 text-base sm:text-lg leading-relaxed mb-6">
+              {ROBOTICS_TIERS.tier1.desc}
+            </p>
+            <a
+              href={waUrl(ROBOTICS_TIERS.tier1.waIntent)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center bg-cta-terracotta hover:bg-cta-terracottaDark text-white font-semibold px-6 py-3.5 rounded-xl transition shadow-sm"
+            >
+              {ROBOTICS_TIERS.tier1.ctaLabel} (WhatsApp)
+            </a>
+          </div>
+
+          <div className="lg:col-span-5">
+            <div className="bg-white border border-warm-border rounded-2xl p-6 sm:p-7 shadow-sm">
+              <h2 className="font-display font-bold text-navy-primary text-lg mb-4">
+                Yang Didapat Pelajar &amp; Sekolah Mitra
+              </h2>
+              <ul className="space-y-3 text-sm text-slate-700">
+                {ROBOTICS_TIERS.tier1.points.map((point) => (
+                  <li key={point} className="flex items-start gap-2.5">
+                    <span className="text-status-green font-bold">✓</span>
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. LAYAR TENGAH (Sub-Prioritas #2): Jasa Rancang Bangun & Otomasi Custom */}
+      <section className="bg-white border-b border-warm-border py-14 sm:py-20">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
+          <div className="max-w-2xl mb-10">
+            <div className="inline-block bg-navy-soft text-navy-primary text-xs font-semibold px-3 py-1 rounded-full mb-3">
+              {ROBOTICS_TIERS.tier2.badge}
+            </div>
+            <h2 className="font-display font-bold text-navy-primary text-2xl sm:text-3xl mb-3">
+              {ROBOTICS_TIERS.tier2.title}
+            </h2>
+            <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
+              {ROBOTICS_TIERS.tier2.desc}
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-6 mb-8">
+            {customCases.map((item) => (
+              <div
+                key={item.id || item.title}
+                className="bg-warm-canvas border border-warm-border rounded-2xl p-6"
+              >
+                {item.imageUrl && (
+                  <img
+                    src={item.imageUrl}
+                    alt={item.title}
+                    loading="lazy"
+                    className="w-full h-44 object-cover rounded-xl mb-4 border border-warm-border"
+                  />
+                )}
+                <h3 className="font-display font-bold text-navy-primary text-lg mb-2">
+                  {item.title}
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+
+          <a
+            href={waUrl(ROBOTICS_TIERS.tier2.waIntent)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center bg-navy-primary hover:bg-navy-dark text-white font-semibold px-6 py-3.5 rounded-xl transition"
+          >
+            {ROBOTICS_TIERS.tier2.ctaLabel} (WhatsApp)
+          </a>
+        </div>
+      </section>
+
+      {/* 3. LAYAR BAWAH (Sub-Prioritas #3): Penjualan Kit Robotika -> /marketplace */}
+      <section className="bg-warm-alt py-14 sm:py-20">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+            <div className="max-w-2xl">
+              <div className="inline-block bg-cta-honeySoft text-amber-800 text-xs font-semibold px-3 py-1 rounded-full mb-3">
+                {ROBOTICS_TIERS.tier3.badge}
+              </div>
+              <h2 className="font-display font-bold text-navy-primary text-2xl sm:text-3xl mb-2">
+                {ROBOTICS_TIERS.tier3.title}
+              </h2>
+              <p className="text-slate-600 text-sm sm:text-base">
+                {ROBOTICS_TIERS.tier3.desc}
+              </p>
+            </div>
+            <Link
+              to="/marketplace?kategori=kit-robotika"
+              className="inline-flex items-center justify-center border border-navy-primary text-navy-primary hover:bg-white font-semibold px-5 py-3 rounded-xl transition text-sm shrink-0"
+            >
+              {ROBOTICS_TIERS.tier3.ctaLabel} →
+            </Link>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-5">
+            {roboticsKits.map((kit) => (
+              <div
+                key={kit.id}
+                className="bg-white border border-warm-border rounded-2xl p-6 flex flex-col justify-between"
+              >
+                <div>
+                  {kit.imageUrl && (
+                    <img
+                      src={kit.imageUrl}
+                      alt={kit.title}
+                      loading="lazy"
+                      className="w-full h-40 object-cover rounded-xl mb-4 border border-warm-border"
+                    />
+                  )}
+                  <div className="text-xs font-semibold text-cta-terracotta mb-2">
+                    {kit.categoryLabel}
+                  </div>
+                  <h3 className="font-display font-bold text-navy-primary text-lg mb-2">
+                    {kit.title}
+                  </h3>
+                  <p className="text-sm text-slate-600 leading-relaxed mb-5">
+                    {kit.summary}
+                  </p>
+                </div>
+                <a
+                  href={waUrl(kit.waIntent)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center bg-navy-primary hover:bg-navy-dark text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition"
+                >
+                  {kit.ctaLabel}
+                </a>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
