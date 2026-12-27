@@ -1067,6 +1067,19 @@ async function runSuite() {
         false,
         'Artikel uji harus hilang dari Edge Cache setelah cleanup + republish.'
       );
+      const expectedInitialBlogSlugs = [
+        'standar-kerja-ganda-office-google-workspace',
+        'rapikan-stok-toserba-dan-laporan-shu-koperasi',
+        'cek-sertifikat-komputer-online-untuk-hrd',
+        'ekskul-robotika-melatih-logika-anak-ngawi',
+      ];
+      for (const initialSlug of expectedInitialBlogSlugs) {
+        assert.equal(
+          (pubAfterCleanup.json?.items?.blog || []).some((item) => item.slug === initialSlug),
+          true,
+          `Artikel blog awal '${initialSlug}' wajib tersedia di Edge Cache setelah migrasi 0004 + publish.`
+        );
+      }
       for (const fixture of marketingFixtures) {
         assert.equal(
           (pubAfterCleanup.json?.items?.[fixture.content_type] || []).some(
