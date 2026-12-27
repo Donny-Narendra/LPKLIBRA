@@ -94,7 +94,11 @@ export default function PortalLayout({
       {/* Sidebar Desktop */}
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-navy-primary text-white border-r border-navy-dark">
         <div className="px-6 py-6 border-b border-white/10">
-          <Link to="/" className="flex items-center gap-2.5 group">
+          <Link
+            to="/"
+            title="Tinjau Beranda Publik"
+            className="flex items-center gap-2.5 group hover:opacity-95 transition"
+          >
             <span className="w-9 h-9 rounded-xl bg-cta-terracotta text-white font-display font-extrabold text-sm flex items-center justify-center shadow-sm">
               LL
             </span>
@@ -178,12 +182,18 @@ export default function PortalLayout({
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2 lg:hidden mb-1">
-                <span className="w-7 h-7 rounded-lg bg-navy-primary text-white font-display font-extrabold text-xs flex items-center justify-center">
-                  LL
-                </span>
-                <span className="font-display font-bold text-navy-primary text-sm">
-                  LPK Libra
-                </span>
+                <Link
+                  to="/"
+                  title="Tinjau Beranda Publik"
+                  className="inline-flex items-center gap-2 hover:opacity-85 transition"
+                >
+                  <span className="w-7 h-7 rounded-lg bg-navy-primary text-white font-display font-extrabold text-xs flex items-center justify-center">
+                    LL
+                  </span>
+                  <span className="font-display font-bold text-navy-primary text-sm">
+                    LPK Libra
+                  </span>
+                </Link>
                 <span className="px-2 py-0.5 rounded-full bg-navy-soft text-navy-primary text-[11px] font-semibold">
                   {roleLabel}
                 </span>

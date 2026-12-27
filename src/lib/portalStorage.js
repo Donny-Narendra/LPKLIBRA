@@ -9,7 +9,10 @@
 export const PORTAL_STORAGE_PREFIX = 'lpklibra_portal_v2_';
 const MODE_KEY = `${PORTAL_STORAGE_PREFIX}mode`;
 const SESSION_KEY = `${PORTAL_STORAGE_PREFIX}session`;
+const DISPLAY_KEY = `${PORTAL_STORAGE_PREFIX}display`;
 const CACHE_KEY_PREFIX = `${PORTAL_STORAGE_PREFIX}cache_`;
+
+const VALID_PORTAL_ROLES = new Set(['admin', 'instruktur', 'siswa']);
 
 function getBrowserStorage(type) {
   if (typeof window === 'undefined') {
@@ -87,9 +90,15 @@ export function setPortalSession(user, isLabComputer = false) {
   const localStore = getBrowserStorage('local');
   const sessionStore = getBrowserStorage('session');
 
+  const displayPayload = JSON.stringify({
+    displayName: String(user.display_name || user.login_id || 'Pengguna'),
+    role: String(user.role || ''),
+  });
+
   if (useLab) {
     safeRemove(localStore, MODE_KEY);
     safeRemove(localStore, SESSION_KEY);
+    safeRemove(localStore, DISPLAY_KEY);
     safeSet(sessionStore, MODE_KEY, 'lab');
     safeSet(
       sessionStore,
@@ -102,9 +111,11 @@ export function setPortalSession(user, isLabComputer = false) {
         lab: true,
       })
     );
+    safeSet(sessionStore, DISPLAY_KEY, displayPayload);
   } else {
     safeRemove(sessionStore, MODE_KEY);
     safeRemove(sessionStore, SESSION_KEY);
+    safeRemove(sessionStore, DISPLAY_KEY);
     safeSet(localStore, MODE_KEY, 'normal');
     safeSet(
       localStore,
@@ -117,6 +128,7 @@ export function setPortalSession(user, isLabComputer = false) {
         lab: false,
       })
     );
+    safeSet(localStore, DISPLAY_KEY, displayPayload);
   }
 }
 
@@ -143,6 +155,47 @@ export function readPortalSession() {
     display_name: String(parsed.display_name || ''),
     lab: Boolean(parsed.lab || safeGet(sessionStore, MODE_KEY) === 'lab'),
   };
+}
+
+/**
+ * Membaca metadata tampilan ringan non-sensitif (`displayName` & `role` saja)
+ * secara sinkron untuk Navbar publik (0 API call, 0 Read D1).
+ */
+export function readPortalDisplaySession() {
+  const sessionStore = getBrowserStorage('session');
+  const localStore = getBrowserStorage('local');
+
+  const rawDisplay =
+    safeGet(sessionStore, MODE_KEY) === 'lab'
+      ? safeGet(sessionStore, DISPLAY_KEY)
+      : safeGet(localStore, DISPLAY_KEY) ?? safeGet(sessionStore, DISPLAY_KEY);
+
+  const parsedDisplay = parseJsonSafe(rawDisplay);
+  if (
+    parsedDisplay &&
+    typeof parsedDisplay.displayName === 'string' &&
+    parsedDisplay.displayName.trim() !== '' &&
+    VALID_PORTAL_ROLES.has(parsedDisplay.role)
+  ) {
+    return {
+      displayName: parsedDisplay.displayName.trim(),
+      role: parsedDisplay.role,
+    };
+  }
+
+  // Fallback aman untuk sesi lama yang sudah tersimpan sebelum key display ditambahkan.
+  const legacySession = readPortalSession();
+  if (legacySession && VALID_PORTAL_ROLES.has(legacySession.role)) {
+    const fallbackName = (legacySession.display_name || legacySession.login_id || '').trim();
+    if (fallbackName) {
+      return {
+        displayName: fallbackName,
+        role: legacySession.role,
+      };
+    }
+  }
+
+  return null;
 }
 
 /**

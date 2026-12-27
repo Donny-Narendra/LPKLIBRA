@@ -7,6 +7,7 @@
  */
 
 import { recordD1AuditEntry } from './d1AuditLog';
+import { clearAllPortalCaches } from './portalStorage';
 
 const ALLOWED_EDGE_CACHE = new Set(['HIT', 'MISS', 'BYPASS']);
 
@@ -91,6 +92,11 @@ export async function portalRequest(url, options = {}) {
     }
 
     if (!response.ok) {
+      // Saat endpoint portal mengembalikan HTTP 401 (sesi kedaluwarsa/tidak sah),
+      // bersihkan seluruh cache & metadata tampilan lokal agar Navbar ikut sinkron.
+      if (response.status === 401 && !String(url).includes('/api/auth/login')) {
+        clearAllPortalCaches();
+      }
       return {
         ok: false,
         status: response.status,

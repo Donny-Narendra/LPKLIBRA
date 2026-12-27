@@ -1,9 +1,22 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { NAV_LINKS, SITE } from '../data/siteContent';
+import { readPortalDisplaySession } from '../lib/portalStorage';
+import { ROLE_HOME_MAP } from '../lib/syncEngine';
+
+const ROLE_SHORT_LABELS = {
+  admin: 'Admin',
+  instruktur: 'Instruktur',
+  siswa: 'Siswa',
+};
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
+  // Baca metadata tampilan non-sensitif secara sinkron (0 API call, 0 Read D1).
+  const activeSession = readPortalDisplaySession();
+  const portalPath = activeSession ? ROLE_HOME_MAP[activeSession.role] || '/login' : '/login';
+  const roleLabel = activeSession ? ROLE_SHORT_LABELS[activeSession.role] || 'Portal' : '';
+  const initialChar = activeSession?.displayName?.charAt(0)?.toUpperCase() || 'P';
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-warm-border">
@@ -45,12 +58,31 @@ export default function Navbar() {
         </nav>
 
         <div className="flex items-center gap-2.5">
-          <Link
-            to="/login"
-            className="inline-flex items-center justify-center bg-navy-primary hover:bg-navy-dark text-white text-sm font-semibold px-4 py-2 rounded-lg transition shadow-sm min-h-[40px]"
-          >
-            Masuk
-          </Link>
+          {activeSession ? (
+            <Link
+              to={portalPath}
+              title={`Buka Dashboard ${roleLabel}`}
+              className="inline-flex items-center gap-2 bg-navy-primary hover:bg-navy-dark text-white text-sm font-semibold pl-2 pr-3 py-1.5 rounded-lg transition shadow-sm min-h-[40px] max-w-[230px] sm:max-w-[280px]"
+            >
+              <span
+                aria-hidden="true"
+                className="w-6 h-6 rounded-md bg-cta-terracotta text-white text-xs font-display font-extrabold flex items-center justify-center shrink-0"
+              >
+                {initialChar}
+              </span>
+              <span className="truncate">{activeSession.displayName}</span>
+              <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white/15 text-white shrink-0">
+                {roleLabel}
+              </span>
+            </Link>
+          ) : (
+            <Link
+              to="/login"
+              className="inline-flex items-center justify-center bg-navy-primary hover:bg-navy-dark text-white text-sm font-semibold px-4 py-2 rounded-lg transition shadow-sm min-h-[40px]"
+            >
+              Masuk
+            </Link>
+          )}
 
           <button
             type="button"
@@ -103,6 +135,28 @@ export default function Navbar() {
               {link.label}
             </NavLink>
           ))}
+          {activeSession && (
+            <div className="pt-2 mt-2 border-t border-warm-border">
+              <Link
+                to={portalPath}
+                onClick={() => setOpen(false)}
+                className="flex items-center justify-between gap-2 px-3 py-3 rounded-lg bg-navy-soft text-navy-primary text-sm font-semibold min-h-[44px]"
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <span
+                    aria-hidden="true"
+                    className="w-6 h-6 rounded-md bg-cta-terracotta text-white text-xs font-display font-extrabold flex items-center justify-center shrink-0"
+                  >
+                    {initialChar}
+                  </span>
+                  <span className="truncate">{activeSession.displayName}</span>
+                </span>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-navy-primary text-white shrink-0">
+                  {roleLabel}
+                </span>
+              </Link>
+            </div>
+          )}
         </div>
       )}
     </header>
