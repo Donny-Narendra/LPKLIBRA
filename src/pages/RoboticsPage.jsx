@@ -3,20 +3,20 @@ import { Link } from 'react-router-dom';
 import { ROBOTICS_TIERS, waUrl } from '../data/siteContent';
 import { MARKETPLACE_ITEMS } from '../data/marketplaceItems';
 import {
+  getRoboticsPackagesAndPromos,
   isSafeImageUrl,
   splitParagraphs,
   usePublicContent,
 } from '../lib/publicContent';
-import { formatPackagePriceLabel } from '../lib/packageFormat';
 import ResponsiveImage from '../components/ResponsiveImage';
-import PackageBodyText from '../components/PackageBodyText';
+import ActivePackagesSection from '../components/ActivePackagesSection';
 
 export default function RoboticsPage() {
   const { published, items } = usePublicContent();
 
   const roboticsPackages = useMemo(
-    () => items.paket_harga.filter((row) => row.track_code === 'robotika').slice(0, 3),
-    [items.paket_harga]
+    () => getRoboticsPackagesAndPromos(items),
+    [items]
   );
 
   const partnerSchools = useMemo(
@@ -125,56 +125,12 @@ export default function RoboticsPage() {
             </div>
           </div>
 
-          {roboticsPackages.length > 0 && (
-            <div id="paket-robotika" className="pt-6 border-t border-warm-border scroll-mt-24">
-              <h2 className="font-display font-bold text-navy-primary text-lg sm:text-xl mb-4">
-                Paket Biaya Kelas &amp; Ekskul Robotika
-              </h2>
-              <div className="grid md:grid-cols-3 gap-4">
-                {roboticsPackages.map((pkg) => {
-                  const priceLabel = formatPackagePriceLabel(pkg.summary);
-                  return (
-                    <div
-                      key={pkg.id}
-                      className="bg-white border border-warm-border rounded-2xl p-5 flex flex-col justify-between gap-3"
-                    >
-                      <div>
-                        {isSafeImageUrl(pkg.image_url) && (
-                          <ResponsiveImage
-                            src={pkg.image_url}
-                            alt={pkg.title}
-                            contentType="paket_harga"
-                            className="rounded-xl border border-warm-border mb-3"
-                          />
-                        )}
-                        <h3 className="font-display font-bold text-navy-primary text-base mb-1">
-                          {pkg.title}
-                        </h3>
-                        {priceLabel && (
-                          <p className="text-sm font-semibold text-cta-terracottaDark mb-1.5">
-                            {priceLabel}
-                          </p>
-                        )}
-                        <PackageBodyText
-                          body={pkg.body}
-                          textClassName="text-xs sm:text-sm text-slate-600 leading-relaxed"
-                          listClassName="text-xs sm:text-sm text-slate-700 leading-relaxed"
-                        />
-                      </div>
-                      <a
-                        href={waUrl('robotika_kelas')}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs font-semibold text-navy-primary hover:underline"
-                      >
-                        Konsultasi via WhatsApp →
-                      </a>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+          <ActivePackagesSection
+            id="paket-robotika"
+            heading="Paket Biaya Kelas & Ekskul Robotika"
+            packages={roboticsPackages}
+            className="pt-6 border-t border-warm-border"
+          />
 
           {partnerSchools.length > 0 && (
             <div id="mitra-sekolah" className="pt-6 border-t border-warm-border scroll-mt-24">

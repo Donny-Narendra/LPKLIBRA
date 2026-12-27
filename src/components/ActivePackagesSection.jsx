@@ -11,11 +11,13 @@ const TRACK_LABELS = {
 };
 
 /**
- * Blok bersama "Paket Biaya & Gelombang Aktif" untuk halaman Beranda dan Perkantoran & Bisnis.
- * Merender kartu paket_harga dan promo aktif secara lengkap tanpa pemotongan teks
- * (tanpa line-clamp / truncate) dan tanpa dangerouslySetInnerHTML.
+ * Blok bersama "Paket Biaya & Gelombang Aktif" untuk halaman Beranda, Perkantoran & Bisnis,
+ * dan Robotika. Merender kartu paket_harga dan promo aktif secara lengkap tanpa pemotongan
+ * teks (tanpa line-clamp / truncate) dan tanpa dangerouslySetInnerHTML.
  */
 export default function ActivePackagesSection({
+  id = 'paket-harga',
+  eyebrow = 'Paket Biaya & Gelombang Aktif',
   packages = [],
   heading = 'Pilihan Paket Program Perkantoran & Bisnis',
   className = '',
@@ -26,13 +28,13 @@ export default function ActivePackagesSection({
 
   return (
     <section
-      id="paket-harga"
+      id={id}
       aria-label="Paket biaya dan gelombang aktif"
       className={`scroll-mt-24 ${className}`.trim()}
     >
       <div className="max-w-2xl mb-6">
         <div className="text-xs font-semibold uppercase tracking-wider text-cta-terracotta mb-1.5">
-          Paket Biaya &amp; Gelombang Aktif
+          {eyebrow}
         </div>
         <h3 className="font-display font-bold text-navy-primary text-xl sm:text-2xl">
           {heading}

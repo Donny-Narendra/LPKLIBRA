@@ -235,6 +235,20 @@ export function getRoboticsPackages(items) {
 }
 
 /**
+ * Mengambil gabungan promo aktif dan paket_harga berstatus 'terbit'
+ * khusus jalur robotika untuk ditampilkan pada halaman /robotika.
+ */
+export function getRoboticsPackagesAndPromos(items) {
+  const promos = toArray(items?.promo)
+    .filter((item) => isPublishedItem(item) && item.track_code === 'robotika')
+    .map((item) => ({ ...item, content_type: item.content_type || 'promo' }));
+
+  const packages = getRoboticsPackages(items);
+
+  return [...promos, ...packages];
+}
+
+/**
  * Memetakan kode jalur program ke intent pesan WhatsApp otomatis LPK Libra.
  */
 export function trackToWaIntent(trackCode) {
