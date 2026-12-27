@@ -10,7 +10,7 @@ import {
 import ResponsiveImage from '../components/ResponsiveImage';
 
 export default function RoboticsPage() {
-  const { items } = usePublicContent();
+  const { published, items } = usePublicContent();
 
   const roboticsPackages = useMemo(
     () => items.paket_harga.filter((row) => row.track_code === 'robotika').slice(0, 3),
@@ -57,40 +57,28 @@ export default function RoboticsPage() {
   }, [items.custom_project]);
 
   const roboticsKits = useMemo(() => {
-    const staticKits = MARKETPLACE_ITEMS.filter(
-      (item) => item.category === 'kit-robotika',
-    );
-    const publishedKits = items.kit_robotika.map((row) => ({
-      id: `cms-${row.id}`,
-      slug: row.slug || '',
-      categoryLabel: 'Kit Robotika',
-      title: row.title,
-      summary: row.summary || splitParagraphs(row.body)[0] || '',
-      imageUrl: isSafeImageUrl(row.image_url) ? row.image_url : '',
-      waIntent: 'robotika_custom',
-      ctaLabel: 'Pesan Kit via WhatsApp',
-    }));
-
-    const seen = new Set();
-    const merged = [];
-
-    for (const kit of publishedKits) {
-      const key = kit.slug || kit.id;
-      if (key && !seen.has(key)) {
-        seen.add(key);
-        merged.push(kit);
-      }
+    if (published) {
+      return items.kit_robotika
+        .map((row) => ({
+          id: `cms-${row.id}`,
+          slug: row.slug || '',
+          categoryLabel: 'Kit Robotika',
+          title: row.title,
+          summary: row.summary || splitParagraphs(row.body)[0] || '',
+          imageUrl: isSafeImageUrl(row.image_url) ? row.image_url : '',
+          ctaLabel: 'Pesan Kit via WhatsApp',
+        }))
+        .slice(0, 6);
     }
 
-    for (const kit of staticKits) {
-      if (!seen.has(kit.id)) {
-        seen.add(kit.id);
-        merged.push(kit);
-      }
-    }
-
-    return merged.slice(0, 6);
-  }, [items.kit_robotika]);
+    return MARKETPLACE_ITEMS.filter((item) => item.category === 'kit-robotika')
+      .map((item) => ({
+        ...item,
+        slug: item.id,
+        imageUrl: '',
+      }))
+      .slice(0, 6);
+  }, [published, items.kit_robotika]);
 
   return (
     <div>
@@ -326,14 +314,26 @@ export default function RoboticsPage() {
                     {kit.summary}
                   </p>
                 </div>
-                <a
-                  href={waUrl(kit.waIntent)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center bg-navy-primary hover:bg-navy-dark text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition"
-                >
-                  {kit.ctaLabel}
-                </a>
+                <div className="flex flex-col gap-2">
+                  <a
+                    href={waUrl(
+                      `Halo Admin LPK Libra, saya tertarik memesan / menanyakan detail Kit Robotika: ${kit.title}.`
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center bg-navy-primary hover:bg-navy-dark text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition"
+                  >
+                    {kit.ctaLabel}
+                  </a>
+                  {kit.slug && (
+                    <Link
+                      to={`/marketplace?kategori=kit-robotika#${encodeURIComponent(kit.slug)}`}
+                      className="inline-flex items-center justify-center text-xs font-semibold text-cta-terracotta hover:underline py-1"
+                    >
+                      Lihat di Katalog Marketplace →
+                    </Link>
+                  )}
+                </div>
               </div>
             ))}
           </div>

@@ -1080,6 +1080,30 @@ async function runSuite() {
           `Artikel blog awal '${initialSlug}' wajib tersedia di Edge Cache setelah migrasi 0004 + publish.`
         );
       }
+      const expectedKreasiSlugs = [
+        'template-rekap-toserba-alumni',
+        'pembukuan-koperasi-simpan-pinjam',
+        'dashboard-laporan-google-sheets',
+      ];
+      for (const kSlug of expectedKreasiSlugs) {
+        assert.equal(
+          (pubAfterCleanup.json?.items?.kreasi_alumni || []).some((item) => item.slug === kSlug),
+          true,
+          `Kreasi alumni awal '${kSlug}' wajib tersedia di Edge Cache setelah migrasi 0005 + publish.`
+        );
+      }
+      const expectedKitSlugs = [
+        'kit-robot-line-follower-pemula',
+        'kit-smart-home-mikrokontroler',
+        'kit-ekskul-paket-sekolah',
+      ];
+      for (const kitSlug of expectedKitSlugs) {
+        assert.equal(
+          (pubAfterCleanup.json?.items?.kit_robotika || []).some((item) => item.slug === kitSlug),
+          true,
+          `Kit robotika awal '${kitSlug}' wajib tersedia di Edge Cache setelah migrasi 0005 + publish.`
+        );
+      }
       for (const fixture of marketingFixtures) {
         assert.equal(
           (pubAfterCleanup.json?.items?.[fixture.content_type] || []).some(
