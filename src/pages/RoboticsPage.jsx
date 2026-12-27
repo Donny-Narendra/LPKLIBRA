@@ -27,6 +27,7 @@ export default function RoboticsPage() {
   const customCases = useMemo(() => {
     const publishedCases = items.custom_project.map((row) => ({
       id: `cms-${row.id}`,
+      slug: row.slug || '',
       title: row.title,
       desc: row.summary || splitParagraphs(row.body)[0] || '',
       imageUrl: isSafeImageUrl(row.image_url) ? row.image_url : '',
@@ -134,7 +135,7 @@ export default function RoboticsPage() {
           </div>
 
           {roboticsPackages.length > 0 && (
-            <div className="pt-6 border-t border-warm-border">
+            <div id="paket-robotika" className="pt-6 border-t border-warm-border scroll-mt-24">
               <h2 className="font-display font-bold text-navy-primary text-lg sm:text-xl mb-4">
                 Paket Biaya Kelas &amp; Ekskul Robotika
               </h2>
@@ -177,7 +178,7 @@ export default function RoboticsPage() {
           )}
 
           {partnerSchools.length > 0 && (
-            <div className="pt-6 border-t border-warm-border">
+            <div id="mitra-sekolah" className="pt-6 border-t border-warm-border scroll-mt-24">
               <div className="text-xs font-semibold uppercase tracking-wider text-status-green mb-1">
                 Kemitraan Sekolah di Ngawi
               </div>
@@ -211,7 +212,7 @@ export default function RoboticsPage() {
       </section>
 
       {/* 2. LAYAR TENGAH (Sub-Prioritas #2): Jasa Rancang Bangun & Otomasi Custom */}
-      <section className="bg-white border-b border-warm-border py-14 sm:py-20">
+      <section id="studi-kasus" className="bg-white border-b border-warm-border py-14 sm:py-20 scroll-mt-24">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
           <div className="max-w-2xl mb-10">
             <div className="inline-block bg-navy-soft text-navy-primary text-xs font-semibold px-3 py-1 rounded-full mb-3">
@@ -229,7 +230,8 @@ export default function RoboticsPage() {
             {customCases.map((item) => (
               <div
                 key={item.id || item.title}
-                className="bg-warm-canvas border border-warm-border rounded-2xl p-6"
+                id={item.slug || undefined}
+                className="bg-warm-canvas border border-warm-border rounded-2xl p-6 scroll-mt-24"
               >
                 {item.imageUrl && (
                   <img

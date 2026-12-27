@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import { BLOG_CLUSTERS, BLOG_POSTS } from '../data/blogPosts';
 import { waUrl } from '../data/siteContent';
 import {
@@ -45,6 +46,7 @@ function mapPublishedBlogPost(row) {
 }
 
 export default function BlogPage() {
+  const { slug: routeSlug } = useParams();
   const { items } = usePublicContent();
   const [cluster, setCluster] = useState('Semua');
   const [expandedId, setExpandedId] = useState(BLOG_POSTS[0].id);
@@ -65,12 +67,113 @@ export default function BlogPage() {
     for (const post of BLOG_POSTS) {
       if (!seen.has(post.id)) {
         seen.add(post.id);
-        merged.push(post);
+        merged.push({ ...post, slug: post.slug || post.id });
       }
     }
 
     return merged;
   }, [items.blog]);
+
+  // Mode Detail Artikel: /blog/:slug
+  if (routeSlug) {
+    const activePost = allPosts.find(
+      (post) => post.slug === routeSlug || post.id === routeSlug
+    );
+
+    if (!activePost) {
+      return (
+        <div className="py-12 sm:py-16">
+          <div className="max-w-[820px] mx-auto px-4 sm:px-6">
+            <div className="bg-white border border-warm-border rounded-2xl p-8 text-center shadow-sm space-y-4">
+              <div className="inline-block bg-warm-alt text-navy-primary text-xs font-semibold px-3 py-1 rounded-full">
+                Artikel Tidak Ditemukan
+              </div>
+              <h1 className="font-display font-bold text-navy-primary text-2xl">
+                Artikel belum tersedia atau belum dipublikasikan
+              </h1>
+              <p className="text-sm text-slate-600 max-w-md mx-auto">
+                Pastikan artikel berstatus <strong>Terbit</strong> dan Admin sudah menekan tombol{' '}
+                <strong>Publikasikan ke Website</strong>.
+              </p>
+              <Link
+                to="/blog"
+                className="inline-flex items-center justify-center bg-navy-primary hover:bg-navy-dark text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition"
+              >
+                ← Kembali ke Semua Artikel
+              </Link>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="py-12 sm:py-16">
+        <div className="max-w-[820px] mx-auto px-4 sm:px-6 space-y-6">
+          <Link
+            to="/blog"
+            className="inline-flex items-center text-sm font-semibold text-navy-primary hover:text-cta-terracotta transition"
+          >
+            ← Kembali ke Semua Artikel Blog
+          </Link>
+
+          <article className="bg-white border border-warm-border rounded-2xl p-6 sm:p-9 shadow-sm">
+            {activePost.imageUrl && (
+              <img
+                src={activePost.imageUrl}
+                alt={activePost.title}
+                className="w-full max-h-[420px] object-cover rounded-xl mb-6 border border-warm-border"
+              />
+            )}
+
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mb-3">
+              <span className="bg-warm-alt text-navy-primary font-semibold px-2.5 py-1 rounded-md">
+                {activePost.cluster}
+              </span>
+              <span>{activePost.date}</span>
+              <span>•</span>
+              <span>{activePost.readTime}</span>
+            </div>
+
+            <h1 className="font-display font-extrabold text-navy-primary text-2xl sm:text-3xl leading-snug mb-3">
+              {activePost.title}
+            </h1>
+
+            {activePost.excerpt && (
+              <p className="text-base text-slate-600 leading-relaxed mb-6 pb-6 border-b border-warm-border">
+                {activePost.excerpt}
+              </p>
+            )}
+
+            <div className="space-y-4 text-sm sm:text-base text-slate-700 leading-relaxed">
+              {activePost.content.map((para, idx) => (
+                <p key={idx}>{para}</p>
+              ))}
+            </div>
+
+            <div className="mt-8 pt-6 border-t border-warm-border flex flex-wrap items-center gap-3">
+              <a
+                href={waUrl(activePost.waIntent)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center bg-cta-terracotta hover:bg-cta-terracottaDark text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition"
+              >
+                {activePost.ctaLabel.includes('WhatsApp')
+                  ? activePost.ctaLabel
+                  : `${activePost.ctaLabel} (WhatsApp)`}
+              </a>
+              <Link
+                to="/blog"
+                className="inline-flex items-center justify-center border border-warm-border bg-warm-canvas hover:bg-warm-alt text-navy-primary text-sm font-semibold px-4 py-2.5 rounded-xl transition"
+              >
+                Lihat Artikel Lainnya
+              </Link>
+            </div>
+          </article>
+        </div>
+      </div>
+    );
+  }
 
   const posts =
     cluster === 'Semua'
@@ -137,7 +240,12 @@ export default function BlogPage() {
                 </div>
 
                 <h2 className="font-display font-bold text-navy-primary text-xl sm:text-2xl mb-2">
-                  {post.title}
+                  <Link
+                    to={`/blog/${encodeURIComponent(post.slug || post.id)}`}
+                    className="hover:text-cta-terracotta transition"
+                  >
+                    {post.title}
+                  </Link>
                 </h2>
                 <p className="text-sm sm:text-base text-slate-600 leading-relaxed mb-4">
                   {post.excerpt}
@@ -163,13 +271,21 @@ export default function BlogPage() {
                   </div>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() => setExpandedId(isExpanded ? '' : post.id)}
-                  className="mt-3 text-sm font-semibold text-navy-primary hover:text-cta-terracotta transition"
-                >
-                  {isExpanded ? 'Tutup Artikel ▴' : 'Baca Selengkapnya ▾'}
-                </button>
+                <div className="mt-3 flex flex-wrap items-center gap-4">
+                  <button
+                    type="button"
+                    onClick={() => setExpandedId(isExpanded ? '' : post.id)}
+                    className="text-sm font-semibold text-navy-primary hover:text-cta-terracotta transition"
+                  >
+                    {isExpanded ? 'Tutup Ringkasan ▴' : 'Baca di Sini ▾'}
+                  </button>
+                  <Link
+                    to={`/blog/${encodeURIComponent(post.slug || post.id)}`}
+                    className="text-sm font-semibold text-cta-terracotta hover:underline"
+                  >
+                    Buka Halaman Artikel →
+                  </Link>
+                </div>
               </article>
             );
           })}

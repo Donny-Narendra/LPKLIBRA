@@ -3,7 +3,7 @@ import HeroSection from '../components/HeroSection';
 import TrustStrip from '../components/TrustStrip';
 import FaqSection from '../components/FaqSection';
 import { PRIORITY_1A, PRIORITY_1B, ROBOTICS_TIERS, waUrl } from '../data/siteContent';
-import { splitParagraphs, trackToWaIntent, usePublicContent } from '../lib/publicContent';
+import { isSafeImageUrl, splitParagraphs, trackToWaIntent, usePublicContent } from '../lib/publicContent';
 
 const TRACK_LABELS = {
   perkantoran: 'Perkantoran Modern',
@@ -31,22 +31,33 @@ export default function HomePage() {
 
       {activePromo && (
         <section
+          id="promo-aktif"
           aria-label="Promo aktif"
-          className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-6"
+          className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-6 scroll-mt-24"
         >
           <div className="bg-cta-honeySoft border border-cta-honey/40 rounded-2xl px-5 py-4 sm:px-6 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
-            <div className="min-w-0">
-              <div className="inline-block text-[11px] font-semibold uppercase tracking-wider text-amber-800 bg-white/80 border border-cta-honey/30 px-2.5 py-0.5 rounded-full mb-1.5">
-                Promo Aktif
-              </div>
-              <h2 className="font-display font-bold text-navy-primary text-base sm:text-lg leading-snug">
-                {activePromo.title}
-              </h2>
-              {promoSummary && (
-                <p className="text-sm text-slate-700 mt-1 leading-relaxed">
-                  {promoSummary}
-                </p>
+            <div className="flex items-start gap-4 min-w-0">
+              {isSafeImageUrl(activePromo.image_url) && (
+                <img
+                  src={activePromo.image_url}
+                  alt={activePromo.title}
+                  loading="lazy"
+                  className="w-20 h-20 rounded-xl object-cover border border-cta-honey/40 shrink-0 hidden sm:block"
+                />
               )}
+              <div className="min-w-0">
+                <div className="inline-block text-[11px] font-semibold uppercase tracking-wider text-amber-800 bg-white/80 border border-cta-honey/30 px-2.5 py-0.5 rounded-full mb-1.5">
+                  Promo Aktif
+                </div>
+                <h2 className="font-display font-bold text-navy-primary text-base sm:text-lg leading-snug">
+                  {activePromo.title}
+                </h2>
+                {promoSummary && (
+                  <p className="text-sm text-slate-700 mt-1 leading-relaxed">
+                    {promoSummary}
+                  </p>
+                )}
+              </div>
             </div>
             <a
               href={waUrl(trackToWaIntent(activePromo.track_code))}
@@ -131,7 +142,7 @@ export default function HomePage() {
           ))}
         </div>
         {mainPackages.length > 0 && (
-          <div className="mt-10 pt-8 border-t border-warm-border">
+          <div id="paket-harga" className="mt-10 pt-8 border-t border-warm-border scroll-mt-24">
             <div className="max-w-2xl mb-6">
               <div className="text-xs font-semibold uppercase tracking-wider text-cta-terracotta mb-1.5">
                 Paket Biaya &amp; Gelombang Aktif

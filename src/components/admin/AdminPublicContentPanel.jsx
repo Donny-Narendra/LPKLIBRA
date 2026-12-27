@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { portalDelete, portalGet, portalPatch, portalPost } from '../../lib/portalApi';
+import { getPublicContentUrl } from '../../lib/publicContent';
 
 const PAGE_LIMIT = 20;
 const ALLOWED_IMAGE_MIME_TYPES = new Set([
@@ -883,6 +884,11 @@ export default function AdminPublicContentPanel({
   const trimmedImageUrl = form.image_url.trim();
   const canPreviewImage =
     trimmedImageUrl.length > 0 && validateImageUrlClient(trimmedImageUrl) === null;
+  const formPublishUrl = getPublicContentUrl({
+    content_type: form.content_type,
+    slug: slugPreview,
+    track_code: form.track_code,
+  });
 
   return (
     <div className="space-y-6">
@@ -1139,6 +1145,21 @@ export default function AdminPublicContentPanel({
                 placeholder={slugPreview || 'otomatis-dari-judul'}
                 className="w-full rounded-xl border border-warm-border bg-warm-canvas px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-navy-primary"
               />
+            </div>
+
+            <div className="sm:col-span-2 lg:col-span-3 rounded-xl border border-warm-border bg-warm-canvas/70 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="min-w-0">
+                <span className="font-semibold text-navy-primary">Link Publikasi: </span>
+                <span className="font-mono text-slate-700 break-all">{formPublishUrl}</span>
+              </div>
+              <a
+                href={formPublishUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shrink-0 font-semibold text-cta-terracotta hover:underline"
+              >
+                Buka Halaman ↗
+              </a>
             </div>
 
             <div className="sm:col-span-2 lg:col-span-3">
@@ -1415,6 +1436,7 @@ export default function AdminPublicContentPanel({
               ) : (
                 contentsList.map((item) => {
                   const isBusy = rowBusyId === item.id;
+                  const itemPublicUrl = getPublicContentUrl(item);
                   return (
                     <tr key={item.id} className="hover:bg-warm-canvas/70">
                       <td className="px-4 py-3 max-w-xs">
@@ -1424,6 +1446,24 @@ export default function AdminPublicContentPanel({
                         <div className="font-mono text-[11px] text-slate-500 truncate">
                           {item.slug}
                         </div>
+                        <a
+                          href={itemPublicUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={`inline-flex items-center gap-1 mt-0.5 text-[11px] font-mono truncate max-w-full hover:underline ${
+                            item.status === 'terbit'
+                              ? 'text-cta-terracotta font-semibold'
+                              : 'text-slate-400'
+                          }`}
+                          title={
+                            item.status === 'terbit'
+                              ? `Buka halaman publikasi: ${itemPublicUrl}`
+                              : `Tujuan publikasi setelah diterbitkan: ${itemPublicUrl}`
+                          }
+                        >
+                          <span className="truncate">{itemPublicUrl}</span>
+                          <span aria-hidden="true">↗</span>
+                        </a>
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         <span className="px-2.5 py-0.5 rounded-full bg-navy-soft text-navy-primary text-xs font-semibold">

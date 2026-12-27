@@ -124,7 +124,8 @@ export default function MarketplacePage() {
           {items.map((item) => (
             <div
               key={item.id}
-              className="bg-white border border-warm-border rounded-2xl p-6 flex flex-col justify-between shadow-sm"
+              id={item.slug || item.id}
+              className="bg-white border border-warm-border rounded-2xl p-6 flex flex-col justify-between shadow-sm scroll-mt-24"
             >
               <div>
                 {item.imageUrl && (

@@ -146,6 +146,44 @@ export function trackToWaIntent(trackCode) {
 }
 
 /**
+ * Memetakan kategori konten publik (+ slug & track_code) ke URL tujuan publikasinya
+ * di website publik LPK Libra.
+ */
+export function getPublicContentUrl({ content_type, slug = '', track_code = '' } = {}) {
+  const cleanSlug = typeof slug === 'string' ? slug.trim() : '';
+  const encodedSlug = cleanSlug ? encodeURIComponent(cleanSlug) : '';
+
+  switch (content_type) {
+    case 'blog':
+      return encodedSlug ? `/blog/${encodedSlug}` : '/blog';
+    case 'kreasi_alumni':
+      return encodedSlug
+        ? `/marketplace?kategori=kreasi-alumni#${encodedSlug}`
+        : '/marketplace?kategori=kreasi-alumni';
+    case 'kit_robotika':
+      return encodedSlug
+        ? `/marketplace?kategori=kit-robotika#${encodedSlug}`
+        : '/marketplace?kategori=kit-robotika';
+    case 'custom_project':
+      return encodedSlug ? `/robotika#${encodedSlug}` : '/robotika#studi-kasus';
+    case 'promo':
+      return '/#promo-aktif';
+    case 'paket_harga':
+      if (track_code === 'perkantoran') return '/perkantoran-bisnis#perkantoran';
+      if (track_code === 'bisnis_erp') return '/perkantoran-bisnis#bisnis';
+      if (track_code === 'robotika') return '/robotika#paket-robotika';
+      return '/#paket-harga';
+    case 'testimoni':
+      return '/#testimoni';
+    case 'mitra_sekolah':
+      if (track_code === 'robotika') return '/robotika#mitra-sekolah';
+      return '/#mitra-sekolah';
+    default:
+      return '/';
+  }
+}
+
+/**
  * Hook React untuk membaca konten publik terbit dari Edge Cache sekali saat mount,
  * tanpa polling, heartbeat, atau listener latar belakang lainnya.
  */

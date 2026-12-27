@@ -49,7 +49,7 @@ export default function TrustStrip() {
         </div>
 
         {testimonials.length > 0 && (
-          <div className="pt-4 border-t border-warm-border">
+          <div id="testimoni" className="pt-4 border-t border-warm-border scroll-mt-24">
             <div className="max-w-2xl mb-6">
               <div className="text-xs font-semibold uppercase tracking-wider text-cta-terracotta mb-1.5">
                 Testimoni Alumni
@@ -90,7 +90,7 @@ export default function TrustStrip() {
         )}
 
         {partnerSchools.length > 0 && (
-          <div className="pt-4 border-t border-warm-border">
+          <div id="mitra-sekolah" className="pt-4 border-t border-warm-border scroll-mt-24">
             <div className="max-w-2xl mb-6">
               <div className="text-xs font-semibold uppercase tracking-wider text-navy-primary mb-1.5">
                 Kemitraan Sekolah &amp; Lembaga

@@ -22,10 +22,18 @@ import {
 import { ROLE_HOME_MAP } from './lib/syncEngine';
 
 function ScrollToTop() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   useEffect(() => {
+    if (hash) {
+      const targetId = decodeURIComponent(hash.slice(1));
+      const el = document.getElementById(targetId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+    }
     window.scrollTo({ top: 0, behavior: 'instant' });
-  }, [pathname]);
+  }, [pathname, hash]);
   return null;
 }
 
@@ -175,6 +183,7 @@ export default function App() {
           <Route path="/robotika" element={<RoboticsPage />} />
           <Route path="/marketplace" element={<MarketplacePage />} />
           <Route path="/blog" element={<BlogPage />} />
+          <Route path="/blog/:slug" element={<BlogPage />} />
           <Route path="/cek-sertifikat" element={<CertificateCheckPage />} />
           <Route
             path="/login"
