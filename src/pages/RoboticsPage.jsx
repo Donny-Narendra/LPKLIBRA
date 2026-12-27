@@ -126,7 +126,8 @@ export default function RoboticsPage() {
           </div>
 
           <ActivePackagesSection
-            id="paket-robotika"
+            id="promo"
+            variant="detail"
             heading="Paket Biaya Kelas & Ekskul Robotika"
             packages={roboticsPackages}
             className="pt-6 border-t border-warm-border"

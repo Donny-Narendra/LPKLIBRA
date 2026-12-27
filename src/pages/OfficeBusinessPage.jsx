@@ -23,6 +23,8 @@ export default function OfficeBusinessPage() {
         </div>
 
         <ActivePackagesSection
+          id="promo"
+          variant="detail"
           packages={activePackages}
           className="mb-10"
         />

@@ -8,7 +8,7 @@ import ActivePackagesSection from '../components/ActivePackagesSection';
 import { PRIORITY_1A, PRIORITY_1B, ROBOTICS_TIERS, waUrl } from '../data/siteContent';
 import {
   getActivePromos,
-  getMainPackagesAndPromos,
+  getHomeTeaserPackages,
   getRoboticsPackages,
   isSafeImageUrl,
   trackToWaIntent,
@@ -23,14 +23,7 @@ export default function HomePage() {
   const activePromoSummary = activePromo
     ? formatPackagePriceLabel(activePromo.summary)
     : '';
-  const mainPackagesOnly = getMainPackagesAndPromos(items, { includePromos: false });
-  const extraNonRoboticsPromos = activePromos
-    .slice(1)
-    .filter((promo) => promo.track_code !== 'robotika');
-  const mainPackages =
-    mainPackagesOnly.length > 0
-      ? [...mainPackagesOnly, ...extraNonRoboticsPromos]
-      : activePromos.filter((promo) => promo.track_code !== 'robotika');
+  const homeTeaserPackages = getHomeTeaserPackages(items);
   const roboticsPackages = getRoboticsPackages(items).slice(0, 2);
 
   return (
@@ -164,7 +157,10 @@ export default function HomePage() {
           ))}
         </div>
         <ActivePackagesSection
-          packages={mainPackages}
+          id="paket-harga"
+          variant="teaser"
+          heading="Pilihan Paket & Promo Program Aktif"
+          packages={homeTeaserPackages}
           className="mt-10 pt-8 border-t border-warm-border"
         />
       </section>

@@ -184,3 +184,44 @@ export function parsePackageBodyBlocks(body) {
 
   return blocks;
 }
+
+/**
+ * Mengekstrak ringkasan teaser untuk kartu Beranda dari teks body paket/promo:
+ * - `hook`: kalimat/baris pembuka singkat pertama.
+ * - `points`: maksimal `maxPoints` (default 3) poin keunggulan pertama.
+ * - `remainingCount`: jumlah poin lanjutan yang tidak ditampilkan di teaser.
+ */
+export function extractPackageTeaserData(body, maxPoints = 3) {
+  const blocks = parsePackageBodyBlocks(body);
+  if (blocks.length === 0) {
+    return { hook: '', points: [], remainingCount: 0 };
+  }
+
+  let hook = '';
+  const firstTextBlock = blocks.find(
+    (block) => block.type === 'text' || block.type === 'subheading'
+  );
+  if (firstTextBlock && typeof firstTextBlock.text === 'string') {
+    const firstLine = firstTextBlock.text
+      .split('\n')
+      .map((line) => line.trim())
+      .find(Boolean);
+    if (firstLine) {
+      const sentenceMatch = firstLine.match(/^.+?[.!?](?=\s|$)/);
+      hook = sentenceMatch ? sentenceMatch[0].trim() : firstLine;
+    }
+  }
+
+  const allPoints = [];
+  for (const block of blocks) {
+    if (block.type === 'list' && Array.isArray(block.items)) {
+      allPoints.push(...block.items);
+    }
+  }
+
+  const limit = Number.isInteger(maxPoints) && maxPoints > 0 ? maxPoints : 3;
+  const points = allPoints.slice(0, limit);
+  const remainingCount = Math.max(0, allPoints.length - points.length);
+
+  return { hook, points, remainingCount };
+}

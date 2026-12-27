@@ -249,6 +249,38 @@ export function getRoboticsPackagesAndPromos(items) {
 }
 
 /**
+ * Mengembalikan URL halaman detail program beserta anchor `#promo` sesuai track_code.
+ */
+export function getPackageDetailUrl(trackCode) {
+  if (trackCode === 'robotika') {
+    return '/robotika#promo';
+  }
+  return '/perkantoran-bisnis#promo';
+}
+
+/**
+ * Mengambil pasangan promo/paket aktif terbaik dari jalur Perkantoran/Bisnis dan Robotika
+ * secara berselang-seling agar tampil berdampingan rapi pada grid 2 kolom Beranda.
+ */
+export function getHomeTeaserPackages(items) {
+  const mainList = getMainPackagesAndPromos(items, { includePromos: true });
+  const roboticsList = getRoboticsPackagesAndPromos(items);
+  const merged = [];
+  const maxLen = Math.max(mainList.length, roboticsList.length);
+
+  for (let i = 0; i < maxLen; i += 1) {
+    if (i < mainList.length) {
+      merged.push(mainList[i]);
+    }
+    if (i < roboticsList.length) {
+      merged.push(roboticsList[i]);
+    }
+  }
+
+  return merged;
+}
+
+/**
  * Memetakan kode jalur program ke intent pesan WhatsApp otomatis LPK Libra.
  */
 export function trackToWaIntent(trackCode) {
