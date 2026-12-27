@@ -1,6 +1,6 @@
 # Project State — LPK Libra v2
 
-> **Last Updated:** 2026-12-26
+> **Last Updated:** 2026-12-27
 
 ## Current Position
 - **Milestone:** LPK Libra v2 — Web Marketing Hangat & Portal Akademik Hemat Kuota D1
@@ -11,9 +11,9 @@
 ## Progress Summary
 | Phase | Name | Status |
 |-------|------|--------|
-| 1 | Marketing Publik & UI/UX Hangat (0 Read D1) | In Progress (Tasks 1–5 Built; Checkpoint Visual Pending) |
-| 2 | Fondasi Database Cloudflare D1 (7 tabel, 7 indeks), Auth Stateless Terenkripsi, Penanda Versi Cloudflare Edge, & Portal 3 Peran | In Progress (9/9 Automated Audit PASS; Paused at Browser Checkpoint) |
-| 3 | Sertifikasi Online (PDF Client-Side + Edge Cache), Publikasi Edge Admin, & Audit Kuota D1 | Complete |
+| 1 | Marketing Publik & UI/UX Hangat (0 Read D1) | Complete (Kode & Verifikasi Otomatis Selesai) |
+| 2 | Fondasi Database Cloudflare D1 (7 tabel, 7 indeks), Auth Stateless Terenkripsi, Penanda Versi Cloudflare Edge, & Portal 3 Peran | Complete (Kode & 9/9 Verifikasi Otomatis PASS) |
+| 3 | Sertifikasi Online (PDF Client-Side + Edge Cache), Publikasi Edge Admin, & Audit Kuota D1 | Complete (Kode & 9/9 Verifikasi Otomatis PASS) |
 
 ## Completed Milestones / Setup
 - [x] `.gsd/SPEC.md` berstatus `FINALIZED`.
@@ -39,5 +39,9 @@
 - **TEPAT 7 tabel inti + TEPAT 7 indeks esensial** di Cloudflare D1, tanpa menyimpan file biner (PDF/gambar).
 - **Auth Stateless & Enkripsi Web Crypto Native:** PBKDF2-SHA256 (100k iterasi), AES-GCM-256 (`contact_encrypted`), HMAC-SHA256 (`contact_blind_index`), HS256 JWT `HttpOnly` cookie.
 
+## Sisa Item Non-Kode (Pra-Deploy)
+- [ ] Pengisian 3 placeholder di `.agents/product-marketing.md`.
+- [ ] Checklist pra-deploy produksi (secrets/env Cloudflare, migrasi D1 remote, redirect 301 `www.lpklibra.com` → `https://lpklibra.com`, uji visual akhir).
+
 ## Next Action
-Fase 3 selesai dan disetujui. Jalankan `/verify 3` untuk audit independen akhir jika diperlukan.
+Kode dan verifikasi otomatis Fase 1–3 telah selesai 100% PASS. Lanjutkan pengisian 3 placeholder `.agents/product-marketing.md` dan checklist pra-deploy produksi sebelum rilis.

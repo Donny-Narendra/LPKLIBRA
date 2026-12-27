@@ -147,8 +147,8 @@ export async function onRequestPost({ request, env }) {
 
   if (!authMode) {
     try {
-      const countRow = await d1.prepare('SELECT COUNT(*) AS cnt FROM users').first();
-      if (Number(countRow?.cnt ?? -1) === 0) {
+      const existingUser = await d1.prepare('SELECT 1 FROM users LIMIT 1').first();
+      if (!existingUser) {
         authMode = 'empty_db_bootstrap';
       }
     } catch {

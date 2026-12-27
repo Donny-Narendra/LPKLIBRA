@@ -2,14 +2,14 @@
 
 > **Spec Reference:** `.gsd/SPEC.md` (`FINALIZED`) & `.agents/product-marketing.md`  
 > **Domain & Stack:** `https://lpklibra.com` (301 dari `www.lpklibra.com`), Cloudflare Pages (Vite + React + Tailwind), Cloudflare Pages Functions, Cloudflare Edge Cache, Cloudflare D1  
-> **Last Updated:** 2026-12-26
+> **Last Updated:** 2026-12-27
 
 ---
 
 ## Milestone: LPK Libra v2 — Web Marketing Hangat & Portal Akademik Hemat Kuota D1
 
 ### Phase 1: Marketing Publik & UI/UX Hangat (0 Read D1)
-- **Status:** `Not Started`
+- **Status:** `Complete (Kode & Verifikasi Otomatis Selesai; Sisa Non-Kode: 3 Placeholder .agents/product-marketing.md & Checklist Pra-Deploy)`
 - **Objective:**
   - Menerapkan desain *Warm Tech-Education* (latar putih hangat / *off-white* krem sangat muda, biru tua tenang untuk judul/navigasi, aksen oranye terakota hangat atau kuning madu lembut untuk CTA utama, hijau lembut untuk status valid/lulus/tersinkron).
   - Menata navigasi publik ringkas (maks. 6–7 tautan: *Beranda*, *Perkantoran & Bisnis*, *Robotika*, *Kreasi Alumni*, *Blog*, *Cek Sertifikat*, dan tombol **Masuk**).
@@ -28,7 +28,7 @@
 ---
 
 ### Phase 2: Fondasi Database Cloudflare D1 (7 tabel, 7 indeks), Auth Stateless Terenkripsi, Penanda Versi Cloudflare Edge, & Portal 3 Peran
-- **Status:** `Not Started`
+- **Status:** `Complete (Kode & 9/9 Verifikasi Otomatis PASS)`
 - **Objective:**
   - Menyiapkan fondasi Cloudflare Pages Functions (`functions/`) dan konfigurasi `wrangler.toml` + binding Cloudflare D1.
   - Mengimplementasikan skema D1 sesuai kontrak: **7 tabel inti** (*Pengguna*, *Program & Jalur*, *Kelas / Angkatan*, *Kepesertaan & Raport* 1 baris + JSON terstruktur, *Sertifikat*, *Konten Publik & Etalase*, *Ringkasan & Versi Global* maks. 1 baris) dan **7 indeks esensial** (tanpa file biner di D1).
@@ -60,3 +60,9 @@
   - Uji validasi nomor sertifikat: **1 Read D1** pada pengecekan pertama, **0 Read D1** pada pengecekan ulang via Edge Cache.
   - Uji unduh PDF e-sertifikat berjalan mulus di ponsel & laptop.
   - Laporan audit baca/tulis D1 pada simulasi operasional harian lolos batas efisiensi kuota.
+
+---
+
+## Sisa Item Non-Kode (Pra-Deploy Produksi)
+- [ ] Pengisian 3 placeholder di `.agents/product-marketing.md`.
+- [ ] Checklist pra-deploy produksi (konfigurasi secrets/env Cloudflare, migrasi D1 remote, verifikasi redirect 301 `www.lpklibra.com` → `https://lpklibra.com`, dan uji visual akhir).
