@@ -3,8 +3,10 @@ import HeroSection from '../components/HeroSection';
 import TrustStrip from '../components/TrustStrip';
 import FaqSection from '../components/FaqSection';
 import ResponsiveImage from '../components/ResponsiveImage';
+import PackageBodyText from '../components/PackageBodyText';
 import { PRIORITY_1A, PRIORITY_1B, ROBOTICS_TIERS, waUrl } from '../data/siteContent';
-import { isSafeImageUrl, splitParagraphs, trackToWaIntent, usePublicContent } from '../lib/publicContent';
+import { isSafeImageUrl, trackToWaIntent, usePublicContent } from '../lib/publicContent';
+import { formatPackagePriceLabel } from '../lib/packageFormat';
 
 const TRACK_LABELS = {
   perkantoran: 'Perkantoran Modern',
@@ -15,8 +17,8 @@ const TRACK_LABELS = {
 export default function HomePage() {
   const { items } = usePublicContent();
   const activePromo = items.promo[0] || null;
-  const promoSummary = activePromo
-    ? activePromo.summary || splitParagraphs(activePromo.body)[0] || ''
+  const activePromoSummary = activePromo
+    ? formatPackagePriceLabel(activePromo.summary)
     : '';
   const mainPackages = items.paket_harga
     .filter((pkg) => pkg.track_code !== 'robotika')
@@ -57,10 +59,18 @@ export default function HomePage() {
                 <h2 className="font-display font-bold text-navy-primary text-base sm:text-lg leading-snug">
                   {activePromo.title}
                 </h2>
-                {promoSummary && (
-                  <p className="text-sm text-slate-700 mt-1 leading-relaxed">
-                    {promoSummary}
+                {activePromoSummary && (
+                  <p className="text-sm font-semibold text-cta-terracottaDark mt-1">
+                    {activePromoSummary}
                   </p>
+                )}
+                {activePromo.body && (
+                  <PackageBodyText
+                    body={activePromo.body}
+                    className="mt-1.5"
+                    textClassName="text-sm text-slate-700 leading-relaxed"
+                    listClassName="text-sm text-slate-700 leading-relaxed"
+                  />
                 )}
               </div>
             </div>
@@ -158,7 +168,7 @@ export default function HomePage() {
             </div>
             <div className="grid md:grid-cols-2 gap-5">
               {mainPackages.map((pkg) => {
-                const detail = splitParagraphs(pkg.body)[0] || '';
+                const priceLabel = formatPackagePriceLabel(pkg.summary);
                 const trackLabel = TRACK_LABELS[pkg.track_code] || 'Program Utama';
                 return (
                   <div
@@ -180,14 +190,12 @@ export default function HomePage() {
                       <h4 className="font-display font-bold text-navy-primary text-lg mb-1.5">
                         {pkg.title}
                       </h4>
-                      {pkg.summary && (
+                      {priceLabel && (
                         <p className="text-sm font-semibold text-cta-terracottaDark mb-2">
-                          {pkg.summary}
+                          {priceLabel}
                         </p>
                       )}
-                      {detail && (
-                        <p className="text-sm text-slate-600 leading-relaxed">{detail}</p>
-                      )}
+                      <PackageBodyText body={pkg.body} />
                     </div>
                     <a
                       href={waUrl(trackToWaIntent(pkg.track_code))}
@@ -238,15 +246,18 @@ export default function HomePage() {
               </div>
               {roboticsPackages.length > 0 && (
                 <div className="mt-4 flex flex-wrap gap-2">
-                  {roboticsPackages.map((pkg) => (
-                    <span
-                      key={pkg.id}
-                      className="inline-flex items-center gap-1.5 bg-cta-honeySoft border border-cta-honey/40 text-amber-900 text-xs font-semibold px-3 py-1.5 rounded-lg"
-                    >
-                      <span>{pkg.title}</span>
-                      {pkg.summary && <span>• {pkg.summary}</span>}
-                    </span>
-                  ))}
+                  {roboticsPackages.map((pkg) => {
+                    const priceLabel = formatPackagePriceLabel(pkg.summary);
+                    return (
+                      <span
+                        key={pkg.id}
+                        className="inline-flex items-center gap-1.5 bg-cta-honeySoft border border-cta-honey/40 text-amber-900 text-xs font-semibold px-3 py-1.5 rounded-lg"
+                      >
+                        <span>{pkg.title}</span>
+                        {priceLabel && <span>• {priceLabel}</span>}
+                      </span>
+                    );
+                  })}
                 </div>
               )}
             </div>

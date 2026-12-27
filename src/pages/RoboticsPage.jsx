@@ -7,7 +7,9 @@ import {
   splitParagraphs,
   usePublicContent,
 } from '../lib/publicContent';
+import { formatPackagePriceLabel } from '../lib/packageFormat';
 import ResponsiveImage from '../components/ResponsiveImage';
+import PackageBodyText from '../components/PackageBodyText';
 
 export default function RoboticsPage() {
   const { published, items } = usePublicContent();
@@ -130,7 +132,7 @@ export default function RoboticsPage() {
               </h2>
               <div className="grid md:grid-cols-3 gap-4">
                 {roboticsPackages.map((pkg) => {
-                  const detail = splitParagraphs(pkg.body)[0] || '';
+                  const priceLabel = formatPackagePriceLabel(pkg.summary);
                   return (
                     <div
                       key={pkg.id}
@@ -148,16 +150,16 @@ export default function RoboticsPage() {
                         <h3 className="font-display font-bold text-navy-primary text-base mb-1">
                           {pkg.title}
                         </h3>
-                        {pkg.summary && (
+                        {priceLabel && (
                           <p className="text-sm font-semibold text-cta-terracottaDark mb-1.5">
-                            {pkg.summary}
+                            {priceLabel}
                           </p>
                         )}
-                        {detail && (
-                          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                            {detail}
-                          </p>
-                        )}
+                        <PackageBodyText
+                          body={pkg.body}
+                          textClassName="text-xs sm:text-sm text-slate-600 leading-relaxed"
+                          listClassName="text-xs sm:text-sm text-slate-700 leading-relaxed"
+                        />
                       </div>
                       <a
                         href={waUrl('robotika_kelas')}

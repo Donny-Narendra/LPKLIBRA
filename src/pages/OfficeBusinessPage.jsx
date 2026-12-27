@@ -1,6 +1,8 @@
 import { PRIORITY_1A, PRIORITY_1B, waUrl } from '../data/siteContent';
-import { isSafeImageUrl, splitParagraphs, usePublicContent } from '../lib/publicContent';
+import { isSafeImageUrl, usePublicContent } from '../lib/publicContent';
+import { formatPackagePriceLabel } from '../lib/packageFormat';
 import ResponsiveImage from '../components/ResponsiveImage';
+import PackageBodyText from '../components/PackageBodyText';
 
 export default function OfficeBusinessPage() {
   const { items } = usePublicContent();
@@ -65,34 +67,38 @@ export default function OfficeBusinessPage() {
 
           {officePackages.length > 0 && (
             <div className="grid sm:grid-cols-2 gap-4 mb-6">
-              {officePackages.map((pkg) => (
-                <div
-                  key={pkg.id}
-                  className="bg-cta-honeySoft/70 border border-cta-honey/40 rounded-xl p-4"
-                >
-                  {isSafeImageUrl(pkg.image_url) && (
-                    <ResponsiveImage
-                      src={pkg.image_url}
-                      alt={pkg.title}
-                      contentType="paket_harga"
-                      className="rounded-lg border border-cta-honey/30 mb-3"
-                    />
-                  )}
-                  <div className="font-display font-bold text-navy-primary text-sm">
-                    {pkg.title}
-                  </div>
-                  {pkg.summary && (
-                    <div className="text-sm font-semibold text-cta-terracottaDark mt-1">
-                      {pkg.summary}
+              {officePackages.map((pkg) => {
+                const priceLabel = formatPackagePriceLabel(pkg.summary);
+                return (
+                  <div
+                    key={pkg.id}
+                    className="bg-cta-honeySoft/70 border border-cta-honey/40 rounded-xl p-4"
+                  >
+                    {isSafeImageUrl(pkg.image_url) && (
+                      <ResponsiveImage
+                        src={pkg.image_url}
+                        alt={pkg.title}
+                        contentType="paket_harga"
+                        className="rounded-lg border border-cta-honey/30 mb-3"
+                      />
+                    )}
+                    <div className="font-display font-bold text-navy-primary text-sm">
+                      {pkg.title}
                     </div>
-                  )}
-                  {splitParagraphs(pkg.body)[0] && (
-                    <p className="text-xs text-slate-700 mt-1">
-                      {splitParagraphs(pkg.body)[0]}
-                    </p>
-                  )}
-                </div>
-              ))}
+                    {priceLabel && (
+                      <div className="text-sm font-semibold text-cta-terracottaDark mt-1">
+                        {priceLabel}
+                      </div>
+                    )}
+                    <PackageBodyText
+                      body={pkg.body}
+                      className="mt-2"
+                      textClassName="text-xs sm:text-sm text-slate-700 leading-relaxed"
+                      listClassName="text-xs sm:text-sm text-slate-700 leading-relaxed"
+                    />
+                  </div>
+                );
+              })}
             </div>
           )}
 
@@ -172,34 +178,38 @@ export default function OfficeBusinessPage() {
 
           {businessPackages.length > 0 && (
             <div className="grid sm:grid-cols-2 gap-4 mb-6">
-              {businessPackages.map((pkg) => (
-                <div
-                  key={pkg.id}
-                  className="bg-cta-honeySoft/70 border border-cta-honey/40 rounded-xl p-4"
-                >
-                  {isSafeImageUrl(pkg.image_url) && (
-                    <ResponsiveImage
-                      src={pkg.image_url}
-                      alt={pkg.title}
-                      contentType="paket_harga"
-                      className="rounded-lg border border-cta-honey/30 mb-3"
-                    />
-                  )}
-                  <div className="font-display font-bold text-navy-primary text-sm">
-                    {pkg.title}
-                  </div>
-                  {pkg.summary && (
-                    <div className="text-sm font-semibold text-cta-terracottaDark mt-1">
-                      {pkg.summary}
+              {businessPackages.map((pkg) => {
+                const priceLabel = formatPackagePriceLabel(pkg.summary);
+                return (
+                  <div
+                    key={pkg.id}
+                    className="bg-cta-honeySoft/70 border border-cta-honey/40 rounded-xl p-4"
+                  >
+                    {isSafeImageUrl(pkg.image_url) && (
+                      <ResponsiveImage
+                        src={pkg.image_url}
+                        alt={pkg.title}
+                        contentType="paket_harga"
+                        className="rounded-lg border border-cta-honey/30 mb-3"
+                      />
+                    )}
+                    <div className="font-display font-bold text-navy-primary text-sm">
+                      {pkg.title}
                     </div>
-                  )}
-                  {splitParagraphs(pkg.body)[0] && (
-                    <p className="text-xs text-slate-700 mt-1">
-                      {splitParagraphs(pkg.body)[0]}
-                    </p>
-                  )}
-                </div>
-              ))}
+                    {priceLabel && (
+                      <div className="text-sm font-semibold text-cta-terracottaDark mt-1">
+                        {priceLabel}
+                      </div>
+                    )}
+                    <PackageBodyText
+                      body={pkg.body}
+                      className="mt-2"
+                      textClassName="text-xs sm:text-sm text-slate-700 leading-relaxed"
+                      listClassName="text-xs sm:text-sm text-slate-700 leading-relaxed"
+                    />
+                  </div>
+                );
+              })}
             </div>
           )}
 
