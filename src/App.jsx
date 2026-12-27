@@ -9,6 +9,7 @@ import RoboticsPage from './pages/RoboticsPage';
 import MarketplacePage from './pages/MarketplacePage';
 import BlogPage from './pages/BlogPage';
 import CertificateCheckPage from './pages/CertificateCheckPage';
+import ParentProgressPage from './pages/ParentProgressPage';
 import LoginPage from './pages/LoginPage';
 import StudentDashboard from './pages/portal/StudentDashboard';
 import InstructorDashboard from './pages/portal/InstructorDashboard';
@@ -185,6 +186,7 @@ export default function App() {
           <Route path="/blog" element={<BlogPage />} />
           <Route path="/blog/:slug" element={<BlogPage />} />
           <Route path="/cek-sertifikat" element={<CertificateCheckPage />} />
+          <Route path="/pantau-progres" element={<ParentProgressPage />} />
           <Route
             path="/login"
             element={<LoginPage onLoginSuccess={setSessionUser} />}

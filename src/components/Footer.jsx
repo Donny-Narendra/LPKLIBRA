@@ -66,6 +66,11 @@ export default function Footer() {
           </div>
           <ul className="space-y-2 text-sm">
             <li>
+              <Link to="/pantau-progres" className="hover:text-white transition">
+                Pantau Progres Orang Tua
+              </Link>
+            </li>
+            <li>
               <Link to="/cek-sertifikat" className="hover:text-white transition">
                 Cek Keaslian Sertifikat Online
               </Link>

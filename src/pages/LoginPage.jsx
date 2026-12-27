@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { portalPost } from '../lib/portalApi';
 import { clearAllPortalCaches, setPortalSession } from '../lib/portalStorage';
 import { ROLE_HOME_MAP } from '../lib/syncEngine';
@@ -146,7 +146,24 @@ export default function LoginPage({ onLoginSuccess }) {
             </div>
           )}
 
-          <div className="mt-5 bg-warm-alt border border-warm-border rounded-xl p-3.5 text-xs text-slate-600 leading-relaxed">
+          <div className="mt-5 bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div>
+              <div className="text-xs font-bold text-amber-900">
+                Orang Tua / Wali Murid?
+              </div>
+              <p className="text-xs text-slate-700 mt-0.5">
+                Pantau kehadiran, nilai tugas, dan status pembayaran anak tanpa perlu akun siswa.
+              </p>
+            </div>
+            <Link
+              to="/pantau-progres"
+              className="shrink-0 inline-flex items-center justify-center px-3.5 py-2 rounded-xl bg-cta-terracotta hover:bg-cta-terracottaDark text-white text-xs font-semibold transition"
+            >
+              Pantau Progres &amp; Pembayaran
+            </Link>
+          </div>
+
+          <div className="mt-4 bg-warm-alt border border-warm-border rounded-xl p-3.5 text-xs text-slate-600 leading-relaxed">
             Sesi dilindungi cookie terenkripsi <strong>HttpOnly</strong>. Jika Anda berada
             di komputer bersama, pastikan mencentang opsi komputer lab di atas dan klik{' '}
             <strong>Keluar (Logout)</strong> setelah selesai.

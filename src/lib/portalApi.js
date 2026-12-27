@@ -94,7 +94,11 @@ export async function portalRequest(url, options = {}) {
     if (!response.ok) {
       // Saat endpoint portal mengembalikan HTTP 401 (sesi kedaluwarsa/tidak sah),
       // bersihkan seluruh cache & metadata tampilan lokal agar Navbar ikut sinkron.
-      if (response.status === 401 && !String(url).includes('/api/auth/login')) {
+      if (
+        response.status === 401 &&
+        !String(url).includes('/api/auth/login') &&
+        !String(url).includes('/api/parent/')
+      ) {
         clearAllPortalCaches();
       }
       return {
@@ -166,6 +170,10 @@ export function portalPost(url, body, options = {}) {
 
 export function portalPatch(url, body, options = {}) {
   return portalRequest(url, { ...options, method: 'PATCH', body });
+}
+
+export function portalPut(url, body, options = {}) {
+  return portalRequest(url, { ...options, method: 'PUT', body });
 }
 
 export function portalDelete(url, options = {}) {

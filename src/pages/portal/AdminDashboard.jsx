@@ -4,6 +4,7 @@ import PortalLayout from '../../components/PortalLayout';
 import AdminCertIssuePanel from '../../components/admin/AdminCertIssuePanel';
 import AdminPublicContentPanel from '../../components/admin/AdminPublicContentPanel';
 import AdminQuotaAuditPanel from '../../components/admin/AdminQuotaAuditPanel';
+import AdminStudentProgressModal from '../../components/progress/AdminStudentProgressModal';
 import { clearD1AuditLog } from '../../lib/d1AuditLog';
 import {
   detectLegacyLocalUsers,
@@ -115,6 +116,7 @@ export default function AdminDashboard({ user, onLogoutComplete }) {
   });
   const [creatingUser, setCreatingUser] = useState(false);
   const [createUserNotice, setCreateUserNotice] = useState(null);
+  const [progressModalStudent, setProgressModalStudent] = useState(null);
 
   // 3. State Tab Kelas & Angkatan (lazy)
   const [classesLoaded, setClassesLoaded] = useState(false);
@@ -1093,18 +1095,19 @@ export default function AdminDashboard({ user, onLogoutComplete }) {
                     <th className="px-4 py-3 text-left font-semibold">Peran</th>
                     <th className="px-4 py-3 text-left font-semibold">Kontak (Dekripsi Admin)</th>
                     <th className="px-4 py-3 text-left font-semibold">Status</th>
+                    <th className="px-4 py-3 text-left font-semibold">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-warm-border bg-white">
                   {usersLoading && usersList.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
+                      <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
                         Memuat daftar pengguna...
                       </td>
                     </tr>
                   ) : usersList.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
+                      <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
                         Tidak ada pengguna ditemukan.
                       </td>
                     </tr>
@@ -1135,6 +1138,19 @@ export default function AdminDashboard({ user, onLogoutComplete }) {
                           >
                             {Number(u.is_active) === 1 ? 'Aktif' : 'Nonaktif'}
                           </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          {u.role === 'siswa' ? (
+                            <button
+                              type="button"
+                              onClick={() => setProgressModalStudent(u)}
+                              className="px-3 py-1.5 rounded-xl bg-navy-primary hover:bg-navy-dark text-white text-xs font-semibold whitespace-nowrap transition"
+                            >
+                              Progres &amp; Pembayaran
+                            </button>
+                          ) : (
+                            <span className="text-xs text-slate-400">-</span>
+                          )}
                         </td>
                       </tr>
                     ))
@@ -1727,6 +1743,13 @@ export default function AdminDashboard({ user, onLogoutComplete }) {
 
       {/* TAB 6: AUDIT KUOTA D1 IN-MEMORY (0 READ D1) */}
       {activeTab === 'audit' && <AdminQuotaAuditPanel />}
+
+      {progressModalStudent && (
+        <AdminStudentProgressModal
+          student={progressModalStudent}
+          onClose={() => setProgressModalStudent(null)}
+        />
+      )}
     </PortalLayout>
   );
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PortalLayout from '../../components/PortalLayout';
+import InstructorProgressDrawer from '../../components/progress/InstructorProgressDrawer';
 import { portalGet, portalPatch } from '../../lib/portalApi';
 import { clearAllPortalCaches, writePortalCache } from '../../lib/portalStorage';
 import { mergeRowsById, syncPortalWithEdge } from '../../lib/syncEngine';
@@ -149,6 +150,7 @@ export default function InstructorDashboard({ user, onLogoutComplete }) {
   const [classroomNotice, setClassroomNotice] = useState(null);
   const [reportsSaving, setReportsSaving] = useState(false);
   const [reportsNotice, setReportsNotice] = useState(null);
+  const [progressStudent, setProgressStudent] = useState(null);
 
   // Lazy load state untuk tab Arsip Kelas
   const [archiveLoaded, setArchiveLoaded] = useState(false);
@@ -873,7 +875,19 @@ export default function InstructorDashboard({ user, onLogoutComplete }) {
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setProgressStudent({
+                                    student_id: row.student_id,
+                                    student_name: row.display_name || row.student_id,
+                                  })
+                                }
+                                className="px-3 py-1.5 rounded-xl bg-navy-primary hover:bg-navy-dark text-white text-xs font-semibold transition"
+                              >
+                                Kelola Progres
+                              </button>
                               <label
                                 htmlFor={`status-${row.id}`}
                                 className="text-xs font-semibold text-slate-600"
@@ -1028,6 +1042,12 @@ export default function InstructorDashboard({ user, onLogoutComplete }) {
             </div>
           )}
         </section>
+      )}
+      {progressStudent && (
+        <InstructorProgressDrawer
+          student={progressStudent}
+          onClose={() => setProgressStudent(null)}
+        />
       )}
     </PortalLayout>
   );

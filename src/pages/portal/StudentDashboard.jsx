@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import PortalLayout from '../../components/PortalLayout';
+import ProgressViewer from '../../components/progress/ProgressViewer';
 import { buildCertificateVerifyUrl, downloadCertificatePdf } from '../../lib/certificatePdf';
-import { clearAllPortalCaches } from '../../lib/portalStorage';
+import { portalGet } from '../../lib/portalApi';
+import {
+  clearAllPortalCaches,
+  readPortalCache,
+  writePortalCache,
+} from '../../lib/portalStorage';
 import { syncPortalWithEdge } from '../../lib/syncEngine';
 
 const COMPLETION_BADGE = {
@@ -115,6 +121,14 @@ function AwardIcon() {
   );
 }
 
+function ChartIcon() {
+  return (
+    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.9} viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" />
+    </svg>
+  );
+}
+
 export default function StudentDashboard({ user, onLogoutComplete }) {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('classes');
@@ -133,7 +147,67 @@ export default function StudentDashboard({ user, onLogoutComplete }) {
   const [syncing, setSyncing] = useState(false);
   const [downloadingCertId, setDownloadingCertId] = useState(null);
   const [certActionNotice, setCertActionNotice] = useState(null);
+  const [studentProgress, setStudentProgress] = useState(null);
+  const [progressLoading, setProgressLoading] = useState(false);
+  const [progressError, setProgressError] = useState('');
+  const [progressLoaded, setProgressLoaded] = useState(false);
   const mountedRef = useRef(true);
+
+  const loadStudentProgress = useCallback(async () => {
+    if (!user?.id) return;
+    const cacheId = `progress_${user.id}`;
+    const isLab = Boolean(user.lab);
+    const cached = readPortalCache(cacheId, isLab);
+    if (cached?.data && !studentProgress) {
+      setStudentProgress(cached.data);
+    }
+
+    setProgressLoading(true);
+    setProgressError('');
+    const sinceParam =
+      cached?.last_synced_version > 0
+        ? `?since_version=${encodeURIComponent(String(cached.last_synced_version))}`
+        : '';
+
+    const res = await portalGet(`/api/progress/me${sinceParam}`);
+    if (!mountedRef.current) return;
+    setProgressLoading(false);
+
+    if (res.status === 401) {
+      clearAllPortalCaches();
+      if (typeof onLogoutComplete === 'function') onLogoutComplete();
+      navigate('/login', { replace: true });
+      return;
+    }
+
+    if (!res.ok) {
+      setProgressError(res.error || 'Gagal memuat progres belajar.');
+      return;
+    }
+
+    setProgressLoaded(true);
+    if (res.data?.unchanged && cached?.data) {
+      setStudentProgress(cached.data);
+      return;
+    }
+    if (res.data?.progress) {
+      setStudentProgress(res.data.progress);
+      writePortalCache(
+        cacheId,
+        {
+          data: res.data.progress,
+          last_synced_version: Number(res.data.progress.row_version || 0),
+        },
+        isLab
+      );
+    }
+  }, [user?.id, user?.lab, studentProgress, navigate, onLogoutComplete]);
+
+  useEffect(() => {
+    if (activeTab === 'progress' && !progressLoaded && !progressLoading) {
+      loadStudentProgress();
+    }
+  }, [activeTab, progressLoaded, progressLoading, loadStudentProgress]);
 
   const runSync = useCallback(
     async (forceDelta = false) => {
@@ -260,6 +334,12 @@ export default function StudentDashboard({ user, onLogoutComplete }) {
       icon: <BookIcon />,
     },
     {
+      id: 'progress',
+      label: 'Progres Belajar',
+      shortLabel: 'Progres',
+      icon: <ChartIcon />,
+    },
+    {
       id: 'certificates',
       label: 'Sertifikat Saya',
       shortLabel: 'Sertifikat',
@@ -277,7 +357,12 @@ export default function StudentDashboard({ user, onLogoutComplete }) {
       activeTab={activeTab}
       onTabChange={setActiveTab}
       syncBadgeText={syncBadgeText}
-      onSyncClick={() => runSync(false)}
+      onSyncClick={() => {
+        runSync(false);
+        if (activeTab === 'progress') {
+          loadStudentProgress();
+        }
+      }}
       syncLabel="Cek Pembaruan"
       syncing={syncing}
       onLogoutComplete={onLogoutComplete}
@@ -572,6 +657,43 @@ export default function StudentDashboard({ user, onLogoutComplete }) {
                 );
               })}
             </div>
+          )}
+        </section>
+      )}
+
+      {activeTab === 'progress' && (
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display font-bold text-navy-primary text-lg">
+                Progres Belajar Saya
+              </h2>
+              <p className="text-xs text-slate-600">
+                Ringkasan kehadiran, penguasaan materi, nilai tugas/tes, tugas alumni, dan catatan mentor.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={progressLoading}
+              onClick={loadStudentProgress}
+              className="px-3.5 py-2 rounded-xl bg-navy-soft hover:bg-navy-primary hover:text-white text-navy-primary text-xs font-semibold transition disabled:opacity-60"
+            >
+              {progressLoading ? 'Memeriksa...' : 'Cek Pembaruan Progres'}
+            </button>
+          </div>
+
+          {progressError && (
+            <div className="bg-cta-terracottaSoft border border-cta-terracotta/30 rounded-xl p-3.5 text-xs sm:text-sm text-cta-terracottaDark">
+              {progressError}
+            </div>
+          )}
+
+          {progressLoading && !studentProgress ? (
+            <div className="bg-white border border-warm-border rounded-2xl p-8 text-center text-sm text-slate-500">
+              Memuat progres belajar...
+            </div>
+          ) : (
+            <ProgressViewer progress={studentProgress} showPayment={false} />
           )}
         </section>
       )}
