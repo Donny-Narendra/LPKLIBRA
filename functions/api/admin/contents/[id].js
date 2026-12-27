@@ -16,6 +16,9 @@ const ALLOWED_TYPES = new Set([
   'custom_project',
   'kit_robotika',
   'promo',
+  'paket_harga',
+  'testimoni',
+  'mitra_sekolah',
 ]);
 const ALLOWED_TRACKS = new Set(['perkantoran', 'bisnis_erp', 'robotika']);
 const ALLOWED_STATUS = new Set(['draf', 'terbit']);
@@ -191,7 +194,7 @@ export async function onRequestPatch({ request, env, params }) {
         return jsonResponse(
           {
             error:
-              'content_type harus salah satu dari: blog, kreasi_alumni, custom_project, kit_robotika, promo.',
+              'content_type harus salah satu dari: blog, kreasi_alumni, custom_project, kit_robotika, promo, paket_harga, testimoni, mitra_sekolah.',
           },
           { status: 400, d1Metrics: d1 }
         );

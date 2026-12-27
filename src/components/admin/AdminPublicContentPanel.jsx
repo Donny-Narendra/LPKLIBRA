@@ -4,11 +4,14 @@ import { portalDelete, portalGet, portalPatch, portalPost } from '../../lib/port
 const PAGE_LIMIT = 20;
 
 const CONTENT_TYPES = [
-  { value: 'blog', label: 'Artikel Blog' },
-  { value: 'kreasi_alumni', label: 'Kreasi Alumni' },
-  { value: 'custom_project', label: 'Studi Kasus Otomasi Custom' },
-  { value: 'kit_robotika', label: 'Kit Robotika' },
-  { value: 'promo', label: 'Promo Beranda' },
+  { value: 'paket_harga', label: 'Paket Harga & Cicilan', group: 'marketing' },
+  { value: 'promo', label: 'Promo Gelombang', group: 'marketing' },
+  { value: 'testimoni', label: 'Testimoni Alumni', group: 'marketing' },
+  { value: 'mitra_sekolah', label: 'Sekolah Mitra', group: 'marketing' },
+  { value: 'custom_project', label: 'Studi Kasus Otomasi Custom', group: 'marketing' },
+  { value: 'blog', label: 'Artikel Blog', group: 'editorial' },
+  { value: 'kreasi_alumni', label: 'Kreasi Alumni', group: 'editorial' },
+  { value: 'kit_robotika', label: 'Kit Robotika', group: 'editorial' },
 ];
 
 const CONTENT_TYPE_LABELS = Object.fromEntries(
@@ -21,6 +24,164 @@ const TRACK_OPTIONS = [
   { value: 'bisnis_erp', label: 'Aplikasi Bisnis & ERP' },
   { value: 'robotika', label: 'Robotika' },
 ];
+
+const TRACK_LABELS = Object.fromEntries(
+  TRACK_OPTIONS.map((item) => [item.value, item.label])
+);
+
+const MARKETING_PRESETS = [
+  {
+    id: 'harga_promo',
+    title: 'Paket Harga & Promo Gelombang',
+    desc: 'Kelola label harga/cicilan program dan banner promo gelombang aktif.',
+    defaultType: 'paket_harga',
+    secondaryType: 'promo',
+    defaultTrack: 'perkantoran',
+  },
+  {
+    id: 'testimoni',
+    title: 'Testimoni Alumni',
+    desc: 'Nama alumni, program/status singkat, dan kutipan asli untuk blok kepercayaan.',
+    defaultType: 'testimoni',
+    defaultTrack: 'perkantoran',
+  },
+  {
+    id: 'mitra_custom',
+    title: 'Sekolah Mitra & Studi Kasus Custom',
+    desc: 'Daftar sekolah mitra ekskul dan studi kasus proyek otomasi custom.',
+    defaultType: 'mitra_sekolah',
+    secondaryType: 'custom_project',
+    defaultTrack: 'robotika',
+  },
+];
+
+const FIELD_GUIDES = {
+  paket_harga: {
+    titleLabel: 'Nama Paket / Program *',
+    titlePlaceholder: 'Contoh: Paket Kilat 2 Minggu Microsoft Office & Google Workspace',
+    summaryLabel: 'Label Harga / Skema Cicilan',
+    summaryPlaceholder: 'Contoh: Rp 450.000 (bisa dicicil 2x • termasuk laptop & uji kompetensi gratis)',
+    bodyLabel: 'Pesan Promo Aktif & Rincian Paket',
+    bodyPlaceholder: 'Tulis rincian fasilitas, jadwal gelombang berjalan, atau bonus pendaftaran...',
+  },
+  promo: {
+    titleLabel: 'Judul Promo Gelombang *',
+    titlePlaceholder: 'Contoh: Promo Gelombang Bulan Ini — Potongan Rp 50.000 Daftar Awal',
+    summaryLabel: 'Pesan Promo Singkat (Tampil di Banner Beranda)',
+    summaryPlaceholder: 'Contoh: Berlaku untuk pendaftaran kelas Perkantoran & ERP sebelum kuota 8 peserta penuh.',
+    bodyLabel: 'Syarat & Rincian Promo',
+    bodyPlaceholder: 'Tulis detail ketentuan promo gelombang...',
+  },
+  testimoni: {
+    titleLabel: 'Nama Alumni *',
+    titlePlaceholder: 'Contoh: Siti Rahmawati',
+    summaryLabel: 'Program & Status Singkat',
+    summaryPlaceholder: 'Contoh: Alumni Perkantoran Modern • Staf Admin Kantor Desa',
+    bodyLabel: 'Kutipan Testimoni Alumni',
+    bodyPlaceholder: 'Tulis kutipan pengalaman belajar di kelas kecil maksimal 8 peserta LPK Libra...',
+  },
+  mitra_sekolah: {
+    titleLabel: 'Nama Sekolah / Lembaga Mitra *',
+    titlePlaceholder: 'Contoh: SMPN 2 Ngawi — Kemitraan Ekskul Robotika',
+    summaryLabel: 'Ringkasan Hasil Kemitraan',
+    summaryPlaceholder: 'Contoh: 28 siswa aktif merakit proyek sensor dan lulus dengan raport & sertifikat resmi.',
+    bodyLabel: 'Rincian Program Kemitraan (opsional)',
+    bodyPlaceholder: 'Tulis informasi tambahan kegiatan ekskul atau pelatihan staf lembaga...',
+  },
+  custom_project: {
+    titleLabel: 'Nama Proyek / Studi Kasus Custom *',
+    titlePlaceholder: 'Contoh: Sistem Kontrol Suhu & Kelembapan Kumbung Jamur UMKM Ngawi',
+    summaryLabel: 'Ringkasan Hasil Proyek',
+    summaryPlaceholder: 'Contoh: Otomasi penyiraman & pemantauan suhu real-time yang memangkas waktu perawatan harian.',
+    bodyLabel: 'Detail Teknis & Manfaat Proyek',
+    bodyPlaceholder: 'Tulis latar belakang kebutuhan klien, solusi rakitan, dan hasil penerapan...',
+  },
+  default: {
+    titleLabel: 'Judul *',
+    titlePlaceholder: 'Contoh: Tips Microsoft Excel untuk Admin Kantor',
+    summaryLabel: 'Ringkasan Singkat',
+    summaryPlaceholder: 'Ringkasan singkat yang tampil di kartu halaman publik...',
+    bodyLabel: 'Isi Konten (multi-paragraf)',
+    bodyPlaceholder: 'Tulis isi artikel, deskripsi kreasi alumni, studi kasus custom, atau rincian promo...',
+  },
+};
+
+function getFieldGuide(contentType) {
+  return FIELD_GUIDES[contentType] || FIELD_GUIDES.default;
+}
+
+function buildProductMarketingMarkdown(items) {
+  const published = (Array.isArray(items) ? items : []).filter(
+    (item) => item && item.status === 'terbit'
+  );
+
+  const byType = (type) => published.filter((item) => item.content_type === type);
+  const paketHarga = byType('paket_harga');
+  const promo = byType('promo');
+  const testimoni = byType('testimoni');
+  const mitraSekolah = byType('mitra_sekolah');
+  const customProjects = byType('custom_project');
+
+  const lines = [
+    '<!-- Potongan sinkronisasi dari Panel Admin LPK Libra (status: terbit) -->',
+    '### Harga & Promo Saat Ini',
+  ];
+
+  if (paketHarga.length === 0 && promo.length === 0) {
+    lines.push('- *(Belum ada paket harga atau promo berstatus terbit pada daftar yang sedang dimuat)*');
+  } else {
+    for (const item of paketHarga) {
+      const track = TRACK_LABELS[item.track_code || ''] || 'Umum';
+      const priceInfo = item.summary ? ` — **${item.summary}**` : '';
+      const extra = item.body ? ` (${item.body.split(/\r?\n/)[0].trim()})` : '';
+      lines.push(`- **[Paket Harga • ${track}] ${item.title}**${priceInfo}${extra}`);
+    }
+    for (const item of promo) {
+      const track = TRACK_LABELS[item.track_code || ''] || 'Umum';
+      const detail = item.summary || (item.body ? item.body.split(/\r?\n/)[0].trim() : '');
+      lines.push(`- **[Promo • ${track}] ${item.title}**${detail ? ` — ${detail}` : ''}`);
+    }
+  }
+
+  lines.push('', '### Testimoni Alumni Terbit');
+  if (testimoni.length === 0) {
+    lines.push('- *(Belum ada testimoni alumni berstatus terbit pada daftar yang sedang dimuat)*');
+  } else {
+    for (const item of testimoni) {
+      const track = TRACK_LABELS[item.track_code || ''] || 'Umum';
+      const meta = item.summary ? ` (${item.summary})` : '';
+      const quote = (item.body || item.summary || '').replace(/\s+/g, ' ').trim();
+      lines.push(`- **${item.title}**${meta} [${track}]: "${quote}"`);
+    }
+  }
+
+  lines.push('', '### Sekolah Mitra & Studi Kasus Custom Terbit');
+  if (mitraSekolah.length === 0 && customProjects.length === 0) {
+    lines.push('- *(Belum ada sekolah mitra atau studi kasus custom berstatus terbit pada daftar yang sedang dimuat)*');
+  } else {
+    for (const item of mitraSekolah) {
+      const track = TRACK_LABELS[item.track_code || ''] || 'Umum';
+      const outcome = item.summary ? ` — ${item.summary}` : '';
+      lines.push(`- **[Sekolah Mitra • ${track}] ${item.title}**${outcome}`);
+    }
+    for (const item of customProjects) {
+      const track = TRACK_LABELS[item.track_code || ''] || 'Umum';
+      const outcome = item.summary ? ` — ${item.summary}` : '';
+      lines.push(`- **[Studi Kasus Custom • ${track}] ${item.title}**${outcome}`);
+    }
+  }
+
+  return {
+    markdown: lines.join('\n'),
+    counts: {
+      paket_harga: paketHarga.length,
+      promo: promo.length,
+      testimoni: testimoni.length,
+      mitra_sekolah: mitraSekolah.length,
+      custom_project: customProjects.length,
+    },
+  };
+}
 
 const DEFAULT_FORM = {
   content_type: 'blog',
@@ -103,6 +264,7 @@ export default function AdminPublicContentPanel({
 
   const [publishing, setPublishing] = useState(false);
   const [publishNotice, setPublishNotice] = useState(null);
+  const [copyNotice, setCopyNotice] = useState(null);
 
   const [contentsList, setContentsList] = useState([]);
   const [loadingList, setLoadingList] = useState(false);
@@ -194,12 +356,72 @@ export default function AdminPublicContentPanel({
       type: 'success',
       text:
         `Website berhasil dipublikasikan ke v${nextVersion} ` +
-        `(blog: ${counts.blog ?? 0}, kreasi_alumni: ${counts.kreasi_alumni ?? 0}, ` +
-        `custom_project: ${counts.custom_project ?? 0}, kit_robotika: ${counts.kit_robotika ?? 0}, ` +
-        `promo: ${counts.promo ?? 0}; total: ${counts.total ?? 0}). ` +
-        `Metrik: ${res.d1Reads} Read / ${res.d1Writes} Write D1.`,
+        `(paket_harga: ${counts.paket_harga ?? 0}, promo: ${counts.promo ?? 0}, ` +
+        `testimoni: ${counts.testimoni ?? 0}, mitra_sekolah: ${counts.mitra_sekolah ?? 0}, ` +
+        `custom_project: ${counts.custom_project ?? 0}, blog: ${counts.blog ?? 0}, ` +
+        `kreasi_alumni: ${counts.kreasi_alumni ?? 0}, kit_robotika: ${counts.kit_robotika ?? 0}; ` +
+        `total: ${counts.total ?? 0}). Metrik: ${res.d1Reads} Read / ${res.d1Writes} Write D1.`,
     });
     setPublishing(false);
+  }
+
+  function handleSelectMarketingPreset(presetType, defaultTrack = '') {
+    setEditingItem(null);
+    setForm({
+      ...DEFAULT_FORM,
+      content_type: presetType,
+      track_code: defaultTrack,
+    });
+    setFormNotice(null);
+    if (formRef.current && typeof formRef.current.scrollIntoView === 'function') {
+      formRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  async function handleCopyMarketingSummary() {
+    setCopyNotice(null);
+    const { markdown, counts } = buildProductMarketingMarkdown(contentsList);
+    const totalMarketing =
+      counts.paket_harga +
+      counts.promo +
+      counts.testimoni +
+      counts.mitra_sekolah +
+      counts.custom_project;
+
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(markdown);
+      } else {
+        const helper = document.createElement('textarea');
+        helper.value = markdown;
+        helper.setAttribute('readonly', '');
+        helper.style.position = 'fixed';
+        helper.style.opacity = '0';
+        document.body.appendChild(helper);
+        helper.select();
+        document.execCommand('copy');
+        document.body.removeChild(helper);
+      }
+
+      if (typeof onMetricBadge === 'function') {
+        onMetricBadge('Salin ringkasan pemasaran (0 Read D1)');
+      }
+      setCopyNotice({
+        type: 'success',
+        text:
+          `Ringkasan Markdown untuk .agents/product-marketing.md berhasil disalin (0 Read D1 • ` +
+          `${totalMarketing} item terbit pada daftar saat ini: harga=${counts.paket_harga}, promo=${counts.promo}, ` +
+          `testimoni=${counts.testimoni}, mitra=${counts.mitra_sekolah}, custom=${counts.custom_project}).` +
+          (typeFilter || statusFilter === 'draf'
+            ? ' Tip: pilih filter "Semua Kategori" & "Semua/Terbit" agar seluruh kategori ikut tersalin.'
+            : ''),
+      });
+    } catch {
+      setCopyNotice({
+        type: 'error',
+        text: 'Gagal menyalin ke clipboard browser. Pastikan izin clipboard diaktifkan.',
+      });
+    }
   }
 
   function resetForm() {
@@ -464,6 +686,7 @@ export default function AdminPublicContentPanel({
   }
 
   const slugPreview = toSlugPreview(form.slug, form.title);
+  const fieldGuide = getFieldGuide(form.content_type);
 
   return (
     <div className="space-y-6">
@@ -478,22 +701,31 @@ export default function AdminPublicContentPanel({
               <span className="text-xs text-white/75">Edge Cache Terkontrol</span>
             </div>
             <h2 className="font-display font-bold text-lg text-white">
-              Publikasi Website Publik
+              Publikasi &amp; Pesan Pemasaran Website
             </h2>
             <p className="text-xs sm:text-sm text-white/85 max-w-2xl">
-              Perubahan draf tidak menyentuh website publik. Klik tombol di samping untuk
-              menyegarkan Edge Cache publik.
+              Perubahan draf harga, promo, testimoni, dan mitra tidak menyentuh website publik.
+              Klik tombol publikasi untuk menyegarkan Edge Cache publik (0 Read D1 bagi pengunjung).
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={handlePublishWebsite}
-            disabled={publishing}
-            className="shrink-0 bg-cta-terracotta hover:bg-cta-terracottaDark disabled:opacity-60 text-white font-display font-bold text-sm px-5 py-3 rounded-xl shadow-md transition"
-          >
-            {publishing ? 'Mempublikasikan...' : 'Publikasikan ke Website'}
-          </button>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={handleCopyMarketingSummary}
+              className="bg-white/10 hover:bg-white/20 border border-white/25 text-white font-semibold text-xs sm:text-sm px-4 py-3 rounded-xl transition text-center"
+            >
+              Salin Ringkasan .agents/product-marketing.md
+            </button>
+            <button
+              type="button"
+              onClick={handlePublishWebsite}
+              disabled={publishing}
+              className="bg-cta-terracotta hover:bg-cta-terracottaDark disabled:opacity-60 text-white font-display font-bold text-sm px-5 py-3 rounded-xl shadow-md transition"
+            >
+              {publishing ? 'Mempublikasikan...' : 'Publikasikan ke Website'}
+            </button>
+          </div>
         </div>
 
         {publishNotice && (
@@ -508,6 +740,83 @@ export default function AdminPublicContentPanel({
             {publishNotice.text}
           </div>
         )}
+
+        {copyNotice && (
+          <div
+            role="status"
+            className={`mt-3 rounded-xl px-4 py-2.5 text-xs sm:text-sm border ${
+              copyNotice.type === 'success'
+                ? 'bg-white text-navy-primary border-white/40'
+                : 'bg-cta-terracottaSoft text-cta-terracottaDark border-cta-terracotta/40'
+            }`}
+          >
+            {copyNotice.text}
+          </div>
+        )}
+      </section>
+
+      {/* Pintasan Terstruktur: Pesan Pemasaran Dinamis */}
+      <section className="bg-warm-canvas border border-warm-border rounded-2xl p-5 sm:p-6">
+        <div className="mb-4">
+          <h2 className="font-display font-bold text-navy-primary text-base sm:text-lg">
+            Pesan Pemasaran Dinamis (Tanpa Ubah Kode)
+          </h2>
+          <p className="text-xs text-slate-600 mt-0.5">
+            Pilih salah satu blok pemasaran di bawah untuk langsung membuka formulir terpandu atau memfilter daftar.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {MARKETING_PRESETS.map((preset) => (
+            <div
+              key={preset.id}
+              className="bg-white border border-warm-border rounded-xl p-4 flex flex-col justify-between gap-3"
+            >
+              <div>
+                <h3 className="font-display font-bold text-navy-primary text-sm">
+                  {preset.title}
+                </h3>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">{preset.desc}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-warm-border">
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleSelectMarketingPreset(preset.defaultType, preset.defaultTrack)
+                  }
+                  className="px-3 py-1.5 rounded-lg bg-navy-primary hover:bg-navy-dark text-white text-xs font-semibold transition"
+                >
+                  + {CONTENT_TYPE_LABELS[preset.defaultType]}
+                </button>
+                {preset.secondaryType && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleSelectMarketingPreset(preset.secondaryType, preset.defaultTrack)
+                    }
+                    className="px-3 py-1.5 rounded-lg border border-warm-border bg-warm-canvas hover:bg-warm-alt text-navy-primary text-xs font-semibold transition"
+                  >
+                    + {CONTENT_TYPE_LABELS[preset.secondaryType]}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTypeFilter(preset.defaultType);
+                    loadContents({
+                      type: preset.defaultType,
+                      status: statusFilter,
+                      targetPage: 1,
+                    });
+                  }}
+                  className="text-xs font-semibold text-cta-terracotta hover:underline ml-auto"
+                >
+                  Filter
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
       </section>
 
       {/* Form Tambah / Edit Konten */}
@@ -604,7 +913,7 @@ export default function AdminPublicContentPanel({
                 htmlFor="content-title"
                 className="block text-xs font-semibold text-navy-primary mb-1"
               >
-                Judul *
+                {fieldGuide.titleLabel}
               </label>
               <input
                 id="content-title"
@@ -613,7 +922,7 @@ export default function AdminPublicContentPanel({
                 maxLength={200}
                 value={form.title}
                 onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
-                placeholder="Contoh: Tips Microsoft Excel untuk Admin Kantor"
+                placeholder={fieldGuide.titlePlaceholder}
                 className="w-full rounded-xl border border-warm-border bg-warm-canvas px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-primary"
               />
             </div>
@@ -663,7 +972,7 @@ export default function AdminPublicContentPanel({
                 htmlFor="content-summary"
                 className="block text-xs font-semibold text-navy-primary mb-1"
               >
-                Ringkasan Singkat
+                {fieldGuide.summaryLabel}
               </label>
               <textarea
                 id="content-summary"
@@ -671,7 +980,7 @@ export default function AdminPublicContentPanel({
                 maxLength={1000}
                 value={form.summary}
                 onChange={(e) => setForm((p) => ({ ...p, summary: e.target.value }))}
-                placeholder="Ringkasan singkat yang tampil di kartu halaman publik..."
+                placeholder={fieldGuide.summaryPlaceholder}
                 className="w-full rounded-xl border border-warm-border bg-warm-canvas px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-primary"
               />
             </div>
@@ -681,7 +990,7 @@ export default function AdminPublicContentPanel({
                 htmlFor="content-body"
                 className="block text-xs font-semibold text-navy-primary mb-1"
               >
-                Isi Konten (multi-paragraf)
+                {fieldGuide.bodyLabel}
               </label>
               <textarea
                 id="content-body"
@@ -689,7 +998,7 @@ export default function AdminPublicContentPanel({
                 maxLength={50000}
                 value={form.body}
                 onChange={(e) => setForm((p) => ({ ...p, body: e.target.value }))}
-                placeholder="Tulis isi artikel, deskripsi kreasi alumni, studi kasus custom, atau rincian promo..."
+                placeholder={fieldGuide.bodyPlaceholder}
                 className="w-full rounded-xl border border-warm-border bg-warm-canvas px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-primary"
               />
             </div>

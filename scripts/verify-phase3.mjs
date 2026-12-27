@@ -826,6 +826,37 @@ async function runSuite() {
     };
 
     let createdContentId = null;
+    const createdMarketingIds = [];
+    const marketingFixtures = [
+      {
+        content_type: 'paket_harga',
+        slug: `uji-p3-paket-${Date.now()}`,
+        track_code: 'perkantoran',
+        title: 'Paket Uji Kilat 2 Minggu',
+        summary: 'Rp 450.000 (cicilan 2x)',
+        body: 'Termasuk laptop siap pakai dan akses uji kompetensi gratis.',
+        status: 'terbit',
+      },
+      {
+        content_type: 'testimoni',
+        slug: `uji-p3-testi-${Date.now()}`,
+        track_code: 'bisnis_erp',
+        title: 'Budi Uji Alumni',
+        summary: 'Alumni ERP & Toserba • Admin Gudang',
+        body: 'Kelas kecil 8 peserta membuat praktik kasir dan stok cepat dipahami.',
+        status: 'terbit',
+      },
+      {
+        content_type: 'mitra_sekolah',
+        slug: `uji-p3-mitra-${Date.now()}`,
+        track_code: 'robotika',
+        title: 'SMPN Uji Mitra Ngawi',
+        summary: '25 siswa aktif merakit proyek sensor di ekskul robotika.',
+        body: 'Kemitraan ekskul robotika semester berjalan.',
+        status: 'terbit',
+      },
+    ];
+
     try {
       const createRes = await admin.request('POST', '/api/admin/contents', { body: draftPayload });
       assert.equal(createRes.status, 201, `POST /api/admin/contents draf gagal: ${createRes.status} ${createRes.text}`);
@@ -834,6 +865,17 @@ async function runSuite() {
       assert.equal(createdContent.status, 'draf');
       assert.equal(createdContent.slug, testSlug);
       createdContentId = createdContent.id;
+
+      for (const fixture of marketingFixtures) {
+        const mRes = await admin.request('POST', '/api/admin/contents', { body: fixture });
+        assert.equal(
+          mRes.status,
+          201,
+          `POST /api/admin/contents (${fixture.content_type}) gagal: ${mRes.status} ${mRes.text}`
+        );
+        assert.ok(mRes.json?.content?.id, `Respons ${fixture.content_type} harus memuat id.`);
+        createdMarketingIds.push(mRes.json.content.id);
+      }
 
       const pubAfterDraft = await anon.request('GET', '/api/public/content');
       assert.equal(pubAfterDraft.status, 200);
@@ -913,6 +955,9 @@ async function runSuite() {
         `publish_version harus naik dari ${pubVerBefore} ke ${pubVerBefore + 1}, dapat ${pubRes.json?.publish_version}`
       );
       assert.ok(Number(pubRes.json?.counts?.blog) >= 1, `counts.blog harus >= 1, dapat ${pubRes.json?.counts?.blog}`);
+      assert.ok(Number(pubRes.json?.counts?.paket_harga) >= 1, `counts.paket_harga harus >= 1, dapat ${pubRes.json?.counts?.paket_harga}`);
+      assert.ok(Number(pubRes.json?.counts?.testimoni) >= 1, `counts.testimoni harus >= 1, dapat ${pubRes.json?.counts?.testimoni}`);
+      assert.ok(Number(pubRes.json?.counts?.mitra_sekolah) >= 1, `counts.mitra_sekolah harus >= 1, dapat ${pubRes.json?.counts?.mitra_sekolah}`);
 
       const pubAfterButton = await anon.request('GET', '/api/public/content');
       assert.equal(pubAfterButton.status, 200);
@@ -925,6 +970,15 @@ async function runSuite() {
         true,
         `Artikel '${testSlug}' wajib muncul di /api/public/content setelah Publish!`
       );
+      for (const fixture of marketingFixtures) {
+        assert.equal(
+          (pubAfterButton.json?.items?.[fixture.content_type] || []).some(
+            (item) => item.slug === fixture.slug
+          ),
+          true,
+          `Konten '${fixture.content_type}' (${fixture.slug}) wajib muncul di /api/public/content setelah Publish!`
+        );
+      }
 
       quotaRows.push({
         scenario: 'Konten Publik Pasca-Publish',
@@ -940,6 +994,12 @@ async function runSuite() {
       assert.equal(delRes.status, 200, `DELETE cleanup konten uji gagal: ${delRes.status}`);
       createdContentId = null;
 
+      while (createdMarketingIds.length > 0) {
+        const mId = createdMarketingIds.pop();
+        const delM = await admin.request('DELETE', `/api/admin/contents/${mId}`);
+        assert.equal(delM.status, 200, `DELETE cleanup konten pemasaran gagal: ${delM.status}`);
+      }
+
       const repubRes = await admin.request('POST', '/api/admin/publish');
       assert.equal(repubRes.status, 200, `POST publish cleanup gagal: ${repubRes.status}`);
 
@@ -951,19 +1011,45 @@ async function runSuite() {
         false,
         'Artikel uji harus hilang dari Edge Cache setelah cleanup + republish.'
       );
+      for (const fixture of marketingFixtures) {
+        assert.equal(
+          (pubAfterCleanup.json?.items?.[fixture.content_type] || []).some(
+            (item) => item.slug === fixture.slug
+          ),
+          false,
+          `Konten '${fixture.content_type}' uji harus hilang setelah cleanup + republish.`
+        );
+      }
 
       logPass(7, 'Tombol "Publikasikan ke Website" & Cleanup Edge Cache', [
-        `POST /api/admin/publish: ${pubRes.status} | publish_version: ${pubVerBefore} -> ${pubRes.json.publish_version} | counts.blog=${pubRes.json.counts.blog}`,
-        `GET /api/public/content: ${pubAfterButton.status} | cache=${pubAfterButton.edgeCache} | X-D1-Reads: ${pubAfterButton.reads} | slug muncul=true`,
-        `cleanup DELETE + republish: slug dihapus dari D1 & Edge Cache (v${repubRes.json.publish_version})`,
+        `POST /api/admin/publish: ${pubRes.status} | publish_version: ${pubVerBefore} -> ${pubRes.json.publish_version} | counts: blog=${pubRes.json.counts.blog}, paket_harga=${pubRes.json.counts.paket_harga}, testimoni=${pubRes.json.counts.testimoni}, mitra_sekolah=${pubRes.json.counts.mitra_sekolah}`,
+        `GET /api/public/content: ${pubAfterButton.status} | cache=${pubAfterButton.edgeCache} | X-D1-Reads: ${pubAfterButton.reads} | 4/4 slug muncul=true`,
+        `cleanup DELETE + republish: seluruh data uji dihapus dari D1 & Edge Cache (v${repubRes.json.publish_version})`,
       ]);
     } finally {
+      let needsRepublish = false;
       if (createdContentId) {
         try {
           await admin.request('DELETE', `/api/admin/contents/${createdContentId}`);
-          await admin.request('POST', '/api/admin/publish');
+          needsRepublish = true;
         } catch {
           // Upaya cleanup terbaik bila skenario gagal di tengah.
+        }
+      }
+      while (createdMarketingIds.length > 0) {
+        const mId = createdMarketingIds.pop();
+        try {
+          await admin.request('DELETE', `/api/admin/contents/${mId}`);
+          needsRepublish = true;
+        } catch {
+          // Upaya cleanup terbaik bila skenario gagal di tengah.
+        }
+      }
+      if (needsRepublish) {
+        try {
+          await admin.request('POST', '/api/admin/publish');
+        } catch {
+          // Upaya cleanup terbaik.
         }
       }
     }

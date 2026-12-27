@@ -1,6 +1,14 @@
 import { PRIORITY_1A, PRIORITY_1B, waUrl } from '../data/siteContent';
+import { splitParagraphs, usePublicContent } from '../lib/publicContent';
 
 export default function OfficeBusinessPage() {
+  const { items } = usePublicContent();
+  const officePackages = items.paket_harga
+    .filter((pkg) => pkg.track_code === 'perkantoran')
+    .slice(0, 3);
+  const businessPackages = items.paket_harga
+    .filter((pkg) => pkg.track_code === 'bisnis_erp')
+    .slice(0, 3);
   return (
     <div className="py-12 sm:py-16">
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
@@ -53,6 +61,31 @@ export default function OfficeBusinessPage() {
               </ul>
             </div>
           </div>
+
+          {officePackages.length > 0 && (
+            <div className="grid sm:grid-cols-2 gap-4 mb-6">
+              {officePackages.map((pkg) => (
+                <div
+                  key={pkg.id}
+                  className="bg-cta-honeySoft/70 border border-cta-honey/40 rounded-xl p-4"
+                >
+                  <div className="font-display font-bold text-navy-primary text-sm">
+                    {pkg.title}
+                  </div>
+                  {pkg.summary && (
+                    <div className="text-sm font-semibold text-cta-terracottaDark mt-1">
+                      {pkg.summary}
+                    </div>
+                  )}
+                  {splitParagraphs(pkg.body)[0] && (
+                    <p className="text-xs text-slate-700 mt-1">
+                      {splitParagraphs(pkg.body)[0]}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
 
           <a
             href={waUrl('office')}
@@ -127,6 +160,31 @@ export default function OfficeBusinessPage() {
               </p>
             </div>
           </div>
+
+          {businessPackages.length > 0 && (
+            <div className="grid sm:grid-cols-2 gap-4 mb-6">
+              {businessPackages.map((pkg) => (
+                <div
+                  key={pkg.id}
+                  className="bg-cta-honeySoft/70 border border-cta-honey/40 rounded-xl p-4"
+                >
+                  <div className="font-display font-bold text-navy-primary text-sm">
+                    {pkg.title}
+                  </div>
+                  {pkg.summary && (
+                    <div className="text-sm font-semibold text-cta-terracottaDark mt-1">
+                      {pkg.summary}
+                    </div>
+                  )}
+                  {splitParagraphs(pkg.body)[0] && (
+                    <p className="text-xs text-slate-700 mt-1">
+                      {splitParagraphs(pkg.body)[0]}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
 
           <a
             href={waUrl('bisnis')}

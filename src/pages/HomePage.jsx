@@ -5,12 +5,24 @@ import FaqSection from '../components/FaqSection';
 import { PRIORITY_1A, PRIORITY_1B, ROBOTICS_TIERS, waUrl } from '../data/siteContent';
 import { splitParagraphs, trackToWaIntent, usePublicContent } from '../lib/publicContent';
 
+const TRACK_LABELS = {
+  perkantoran: 'Perkantoran Modern',
+  bisnis_erp: 'Aplikasi Bisnis & ERP',
+  robotika: 'Robotika',
+};
+
 export default function HomePage() {
   const { items } = usePublicContent();
   const activePromo = items.promo[0] || null;
   const promoSummary = activePromo
     ? activePromo.summary || splitParagraphs(activePromo.body)[0] || ''
     : '';
+  const mainPackages = items.paket_harga
+    .filter((pkg) => pkg.track_code !== 'robotika')
+    .slice(0, 4);
+  const roboticsPackages = items.paket_harga
+    .filter((pkg) => pkg.track_code === 'robotika')
+    .slice(0, 2);
 
   return (
     <>
@@ -118,6 +130,55 @@ export default function HomePage() {
             </div>
           ))}
         </div>
+        {mainPackages.length > 0 && (
+          <div className="mt-10 pt-8 border-t border-warm-border">
+            <div className="max-w-2xl mb-6">
+              <div className="text-xs font-semibold uppercase tracking-wider text-cta-terracotta mb-1.5">
+                Paket Biaya &amp; Gelombang Aktif
+              </div>
+              <h3 className="font-display font-bold text-navy-primary text-xl sm:text-2xl">
+                Pilihan Paket Program Perkantoran &amp; Bisnis
+              </h3>
+            </div>
+            <div className="grid md:grid-cols-2 gap-5">
+              {mainPackages.map((pkg) => {
+                const detail = splitParagraphs(pkg.body)[0] || '';
+                const trackLabel = TRACK_LABELS[pkg.track_code] || 'Program Utama';
+                return (
+                  <div
+                    key={pkg.id}
+                    className="bg-warm-canvas border border-warm-border rounded-2xl p-6 flex flex-col justify-between gap-4"
+                  >
+                    <div>
+                      <span className="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white border border-warm-border text-navy-primary mb-2.5">
+                        {trackLabel}
+                      </span>
+                      <h4 className="font-display font-bold text-navy-primary text-lg mb-1.5">
+                        {pkg.title}
+                      </h4>
+                      {pkg.summary && (
+                        <p className="text-sm font-semibold text-cta-terracottaDark mb-2">
+                          {pkg.summary}
+                        </p>
+                      )}
+                      {detail && (
+                        <p className="text-sm text-slate-600 leading-relaxed">{detail}</p>
+                      )}
+                    </div>
+                    <a
+                      href={waUrl(trackToWaIntent(pkg.track_code))}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center bg-navy-primary hover:bg-navy-dark text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition self-start"
+                    >
+                      Tanya Jadwal &amp; Cicilan (WA)
+                    </a>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Layar 3: Blok Kepercayaan */}
@@ -151,6 +212,19 @@ export default function HomePage() {
                   3. Kit Robotika di Marketplace
                 </span>
               </div>
+              {roboticsPackages.length > 0 && (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {roboticsPackages.map((pkg) => (
+                    <span
+                      key={pkg.id}
+                      className="inline-flex items-center gap-1.5 bg-cta-honeySoft border border-cta-honey/40 text-amber-900 text-xs font-semibold px-3 py-1.5 rounded-lg"
+                    >
+                      <span>{pkg.title}</span>
+                      {pkg.summary && <span>• {pkg.summary}</span>}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="lg:col-span-4 flex flex-col gap-3">

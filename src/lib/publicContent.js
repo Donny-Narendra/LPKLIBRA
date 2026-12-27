@@ -6,6 +6,9 @@ const EMPTY_ITEMS = Object.freeze({
   custom_project: [],
   kit_robotika: [],
   promo: [],
+  paket_harga: [],
+  testimoni: [],
+  mitra_sekolah: [],
 });
 
 const EMPTY_SNAPSHOT = Object.freeze({
@@ -39,6 +42,9 @@ function normalizeSnapshot(payload) {
       custom_project: toArray(rawItems.custom_project),
       kit_robotika: toArray(rawItems.kit_robotika),
       promo: toArray(rawItems.promo),
+      paket_harga: toArray(rawItems.paket_harga),
+      testimoni: toArray(rawItems.testimoni),
+      mitra_sekolah: toArray(rawItems.mitra_sekolah),
     },
   };
 }

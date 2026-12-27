@@ -19,14 +19,35 @@ const EMPTY_PUBLIC_SNAPSHOT = {
     custom_project: [],
     kit_robotika: [],
     promo: [],
+    paket_harga: [],
+    testimoni: [],
+    mitra_sekolah: [],
   },
 };
+
+function withNormalizedItems(data) {
+  const rawItems = data?.items && typeof data.items === 'object' ? data.items : {};
+  return {
+    ...EMPTY_PUBLIC_SNAPSHOT,
+    ...data,
+    items: {
+      blog: Array.isArray(rawItems.blog) ? rawItems.blog : [],
+      kreasi_alumni: Array.isArray(rawItems.kreasi_alumni) ? rawItems.kreasi_alumni : [],
+      custom_project: Array.isArray(rawItems.custom_project) ? rawItems.custom_project : [],
+      kit_robotika: Array.isArray(rawItems.kit_robotika) ? rawItems.kit_robotika : [],
+      promo: Array.isArray(rawItems.promo) ? rawItems.promo : [],
+      paket_harga: Array.isArray(rawItems.paket_harga) ? rawItems.paket_harga : [],
+      testimoni: Array.isArray(rawItems.testimoni) ? rawItems.testimoni : [],
+      mitra_sekolah: Array.isArray(rawItems.mitra_sekolah) ? rawItems.mitra_sekolah : [],
+    },
+  };
+}
 
 export async function onRequestGet() {
   const cached = await getEdgeJsonCache(PUBLISH_CACHE_NAMESPACE, PUBLISH_CACHE_KEY);
 
   if (cached?.data) {
-    return new Response(JSON.stringify(cached.data), {
+    return new Response(JSON.stringify(withNormalizedItems(cached.data)), {
       status: 200,
       headers: {
         'Content-Type': 'application/json; charset=utf-8',

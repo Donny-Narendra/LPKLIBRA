@@ -24,6 +24,9 @@ function createEmptyItemsBucket() {
     custom_project: [],
     kit_robotika: [],
     promo: [],
+    paket_harga: [],
+    testimoni: [],
+    mitra_sekolah: [],
   };
 }
 
@@ -126,13 +129,19 @@ export async function onRequestPost({ request, env }) {
       custom_project: items.custom_project.length,
       kit_robotika: items.kit_robotika.length,
       promo: items.promo.length,
+      paket_harga: items.paket_harga.length,
+      testimoni: items.testimoni.length,
+      mitra_sekolah: items.mitra_sekolah.length,
     };
     counts.total =
       counts.blog +
       counts.kreasi_alumni +
       counts.custom_project +
       counts.kit_robotika +
-      counts.promo;
+      counts.promo +
+      counts.paket_harga +
+      counts.testimoni +
+      counts.mitra_sekolah;
 
     return jsonResponse(
       {

@@ -11,6 +11,19 @@ import {
 export default function RoboticsPage() {
   const { items } = usePublicContent();
 
+  const roboticsPackages = useMemo(
+    () => items.paket_harga.filter((row) => row.track_code === 'robotika').slice(0, 3),
+    [items.paket_harga]
+  );
+
+  const partnerSchools = useMemo(
+    () =>
+      items.mitra_sekolah
+        .filter((row) => !row.track_code || row.track_code === 'robotika')
+        .slice(0, 6),
+    [items.mitra_sekolah]
+  );
+
   const customCases = useMemo(() => {
     const publishedCases = items.custom_project.map((row) => ({
       id: `cms-${row.id}`,
@@ -81,42 +94,119 @@ export default function RoboticsPage() {
     <div>
       {/* 1. LAYAR ATAS (Sub-Prioritas #1): Kelas & Ekskul Pelajar/Sekolah */}
       <section className="bg-warm-canvas border-b border-warm-border py-12 sm:py-16 lg:py-20">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-7">
-            <div className="inline-block bg-status-greenSoft text-status-green text-xs font-semibold px-3.5 py-1.5 rounded-full border border-emerald-200/70 mb-4">
-              {ROBOTICS_TIERS.tier1.badge}
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 space-y-10">
+          <div className="grid lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-7">
+              <div className="inline-block bg-status-greenSoft text-status-green text-xs font-semibold px-3.5 py-1.5 rounded-full border border-emerald-200/70 mb-4">
+                {ROBOTICS_TIERS.tier1.badge}
+              </div>
+              <h1 className="font-display font-extrabold text-navy-primary text-3xl sm:text-4xl leading-tight mb-4">
+                {ROBOTICS_TIERS.tier1.title}
+              </h1>
+              <p className="text-slate-600 text-base sm:text-lg leading-relaxed mb-6">
+                {ROBOTICS_TIERS.tier1.desc}
+              </p>
+              <a
+                href={waUrl(ROBOTICS_TIERS.tier1.waIntent)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center bg-cta-terracotta hover:bg-cta-terracottaDark text-white font-semibold px-6 py-3.5 rounded-xl transition shadow-sm"
+              >
+                {ROBOTICS_TIERS.tier1.ctaLabel} (WhatsApp)
+              </a>
             </div>
-            <h1 className="font-display font-extrabold text-navy-primary text-3xl sm:text-4xl leading-tight mb-4">
-              {ROBOTICS_TIERS.tier1.title}
-            </h1>
-            <p className="text-slate-600 text-base sm:text-lg leading-relaxed mb-6">
-              {ROBOTICS_TIERS.tier1.desc}
-            </p>
-            <a
-              href={waUrl(ROBOTICS_TIERS.tier1.waIntent)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center bg-cta-terracotta hover:bg-cta-terracottaDark text-white font-semibold px-6 py-3.5 rounded-xl transition shadow-sm"
-            >
-              {ROBOTICS_TIERS.tier1.ctaLabel} (WhatsApp)
-            </a>
+
+            <div className="lg:col-span-5">
+              <div className="bg-white border border-warm-border rounded-2xl p-6 sm:p-7 shadow-sm">
+                <h2 className="font-display font-bold text-navy-primary text-lg mb-4">
+                  Yang Didapat Pelajar &amp; Sekolah Mitra
+                </h2>
+                <ul className="space-y-3 text-sm text-slate-700">
+                  {ROBOTICS_TIERS.tier1.points.map((point) => (
+                    <li key={point} className="flex items-start gap-2.5">
+                      <span className="text-status-green font-bold">✓</span>
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
           </div>
 
-          <div className="lg:col-span-5">
-            <div className="bg-white border border-warm-border rounded-2xl p-6 sm:p-7 shadow-sm">
-              <h2 className="font-display font-bold text-navy-primary text-lg mb-4">
-                Yang Didapat Pelajar &amp; Sekolah Mitra
+          {roboticsPackages.length > 0 && (
+            <div className="pt-6 border-t border-warm-border">
+              <h2 className="font-display font-bold text-navy-primary text-lg sm:text-xl mb-4">
+                Paket Biaya Kelas &amp; Ekskul Robotika
               </h2>
-              <ul className="space-y-3 text-sm text-slate-700">
-                {ROBOTICS_TIERS.tier1.points.map((point) => (
-                  <li key={point} className="flex items-start gap-2.5">
-                    <span className="text-status-green font-bold">✓</span>
-                    <span>{point}</span>
-                  </li>
-                ))}
-              </ul>
+              <div className="grid md:grid-cols-3 gap-4">
+                {roboticsPackages.map((pkg) => {
+                  const detail = splitParagraphs(pkg.body)[0] || '';
+                  return (
+                    <div
+                      key={pkg.id}
+                      className="bg-white border border-warm-border rounded-2xl p-5 flex flex-col justify-between gap-3"
+                    >
+                      <div>
+                        <h3 className="font-display font-bold text-navy-primary text-base mb-1">
+                          {pkg.title}
+                        </h3>
+                        {pkg.summary && (
+                          <p className="text-sm font-semibold text-cta-terracottaDark mb-1.5">
+                            {pkg.summary}
+                          </p>
+                        )}
+                        {detail && (
+                          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                            {detail}
+                          </p>
+                        )}
+                      </div>
+                      <a
+                        href={waUrl('robotika_kelas')}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs font-semibold text-navy-primary hover:underline"
+                      >
+                        Konsultasi via WhatsApp →
+                      </a>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          )}
+
+          {partnerSchools.length > 0 && (
+            <div className="pt-6 border-t border-warm-border">
+              <div className="text-xs font-semibold uppercase tracking-wider text-status-green mb-1">
+                Kemitraan Sekolah di Ngawi
+              </div>
+              <h2 className="font-display font-bold text-navy-primary text-lg sm:text-xl mb-4">
+                Sekolah Mitra Ekskul Robotika
+              </h2>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {partnerSchools.map((partner) => {
+                  const outcome =
+                    partner.summary || splitParagraphs(partner.body)[0] || '';
+                  return (
+                    <div
+                      key={partner.id}
+                      className="bg-white border border-warm-border rounded-2xl p-5"
+                    >
+                      <h3 className="font-display font-bold text-navy-primary text-base mb-1.5">
+                        {partner.title}
+                      </h3>
+                      {outcome && (
+                        <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                          {outcome}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
