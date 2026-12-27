@@ -11,7 +11,9 @@
 
 import { AuthError, jsonResponse, requireAuth } from '../../_lib/auth.js';
 
+const CLOUDINARY_ALLOWED_FORMATS = 'jpg,jpeg,png,webp,avif';
 const CLOUDINARY_FOLDER = 'lpklibra/konten';
+const CLOUDINARY_TRANSFORMATION = 'c_limit,w_1600,h_1600,q_auto:good';
 
 async function sha1Hex(input) {
   const bytes = new TextEncoder().encode(input);
@@ -53,7 +55,19 @@ export async function onRequestPost({ request, env }) {
   }
 
   const timestamp = Math.floor(Date.now() / 1000);
-  const stringToSign = `folder=${CLOUDINARY_FOLDER}&timestamp=${timestamp}${apiSecret}`;
+  const signedParams = {
+    allowed_formats: CLOUDINARY_ALLOWED_FORMATS,
+    folder: CLOUDINARY_FOLDER,
+    timestamp,
+    transformation: CLOUDINARY_TRANSFORMATION,
+  };
+
+  // Urutkan parameter secara alfabetis sebelum digabung dengan apiSecret dan di-hash SHA-1 hex lowercase.
+  const paramString = Object.keys(signedParams)
+    .sort()
+    .map((key) => `${key}=${signedParams[key]}`)
+    .join('&');
+  const stringToSign = `${paramString}${apiSecret}`;
 
   try {
     const signature = await sha1Hex(stringToSign);
@@ -64,6 +78,8 @@ export async function onRequestPost({ request, env }) {
         apiKey,
         timestamp,
         folder: CLOUDINARY_FOLDER,
+        allowed_formats: CLOUDINARY_ALLOWED_FORMATS,
+        transformation: CLOUDINARY_TRANSFORMATION,
         signature,
       },
       { status: 200, d1Metrics: { reads: 0, writes: 0 } }

@@ -1,5 +1,6 @@
 import { SITE, TRUST_PILLARS } from '../data/siteContent';
-import { splitParagraphs, usePublicContent } from '../lib/publicContent';
+import { isSafeImageUrl, splitParagraphs, usePublicContent } from '../lib/publicContent';
+import ResponsiveImage from './ResponsiveImage';
 
 const TRACK_LABELS = {
   perkantoran: 'Perkantoran Modern',
@@ -71,16 +72,30 @@ export default function TrustStrip() {
                     <p className="text-sm text-slate-700 leading-relaxed">
                       &ldquo;{quote}&rdquo;
                     </p>
-                    <div className="pt-3 border-t border-warm-border">
-                      <div className="font-display font-bold text-navy-primary text-sm">
-                        {item.title}
-                      </div>
-                      {item.summary && item.body && (
-                        <div className="text-xs text-slate-600 mt-0.5">{item.summary}</div>
+                    <div className="pt-3 border-t border-warm-border flex items-center gap-3">
+                      {isSafeImageUrl(item.image_url) && (
+                        <div className="w-12 h-12 shrink-0">
+                          <ResponsiveImage
+                            src={item.image_url}
+                            alt={item.title}
+                            contentType="testimoni"
+                            defaultWidth={240}
+                            sizes="64px"
+                            className="rounded-full border border-warm-border"
+                          />
+                        </div>
                       )}
-                      <span className="inline-block mt-2 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-navy-soft text-navy-primary">
-                        {trackLabel}
-                      </span>
+                      <div className="min-w-0">
+                        <div className="font-display font-bold text-navy-primary text-sm">
+                          {item.title}
+                        </div>
+                        {item.summary && item.body && (
+                          <div className="text-xs text-slate-600 mt-0.5">{item.summary}</div>
+                        )}
+                        <span className="inline-block mt-2 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-navy-soft text-navy-primary">
+                          {trackLabel}
+                        </span>
+                      </div>
                     </div>
                   </article>
                 );
@@ -108,19 +123,31 @@ export default function TrustStrip() {
                 return (
                   <div
                     key={partner.id}
-                    className="bg-white border border-warm-border rounded-2xl p-5"
+                    className="bg-white border border-warm-border rounded-2xl p-5 flex flex-col justify-between"
                   >
-                    <div className="inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-status-greenSoft text-status-green mb-2">
-                      {trackLabel}
+                    <div>
+                      {isSafeImageUrl(partner.image_url) && (
+                        <ResponsiveImage
+                          src={partner.image_url}
+                          alt={partner.title}
+                          contentType="mitra_sekolah"
+                          defaultWidth={480}
+                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                          className="rounded-xl border border-warm-border mb-3"
+                        />
+                      )}
+                      <div className="inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-status-greenSoft text-status-green mb-2">
+                        {trackLabel}
+                      </div>
+                      <h4 className="font-display font-bold text-navy-primary text-base mb-1.5">
+                        {partner.title}
+                      </h4>
+                      {outcome && (
+                        <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                          {outcome}
+                        </p>
+                      )}
                     </div>
-                    <h4 className="font-display font-bold text-navy-primary text-base mb-1.5">
-                      {partner.title}
-                    </h4>
-                    {outcome && (
-                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                        {outcome}
-                      </p>
-                    )}
                   </div>
                 );
               })}

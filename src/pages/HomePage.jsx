@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import HeroSection from '../components/HeroSection';
 import TrustStrip from '../components/TrustStrip';
 import FaqSection from '../components/FaqSection';
+import ResponsiveImage from '../components/ResponsiveImage';
 import { PRIORITY_1A, PRIORITY_1B, ROBOTICS_TIERS, waUrl } from '../data/siteContent';
 import { isSafeImageUrl, splitParagraphs, trackToWaIntent, usePublicContent } from '../lib/publicContent';
 
@@ -36,14 +37,18 @@ export default function HomePage() {
           className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-6 scroll-mt-24"
         >
           <div className="bg-cta-honeySoft border border-cta-honey/40 rounded-2xl px-5 py-4 sm:px-6 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
-            <div className="flex items-start gap-4 min-w-0">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4 min-w-0 flex-1">
               {isSafeImageUrl(activePromo.image_url) && (
-                <img
-                  src={activePromo.image_url}
-                  alt={activePromo.title}
-                  loading="lazy"
-                  className="w-20 h-20 rounded-xl object-cover border border-cta-honey/40 shrink-0 hidden sm:block"
-                />
+                <div className="w-full sm:w-44 md:w-52 shrink-0">
+                  <ResponsiveImage
+                    src={activePromo.image_url}
+                    alt={activePromo.title}
+                    contentType="promo"
+                    variant="banner"
+                    priority
+                    className="rounded-xl border border-cta-honey/40"
+                  />
+                </div>
               )}
               <div className="min-w-0">
                 <div className="inline-block text-[11px] font-semibold uppercase tracking-wider text-amber-800 bg-white/80 border border-cta-honey/30 px-2.5 py-0.5 rounded-full mb-1.5">
@@ -161,6 +166,14 @@ export default function HomePage() {
                     className="bg-warm-canvas border border-warm-border rounded-2xl p-6 flex flex-col justify-between gap-4"
                   >
                     <div>
+                      {isSafeImageUrl(pkg.image_url) && (
+                        <ResponsiveImage
+                          src={pkg.image_url}
+                          alt={pkg.title}
+                          contentType="paket_harga"
+                          className="rounded-xl border border-warm-border mb-4"
+                        />
+                      )}
                       <span className="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white border border-warm-border text-navy-primary mb-2.5">
                         {trackLabel}
                       </span>

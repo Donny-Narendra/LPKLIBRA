@@ -1,5 +1,6 @@
 import { PRIORITY_1A, PRIORITY_1B, waUrl } from '../data/siteContent';
-import { splitParagraphs, usePublicContent } from '../lib/publicContent';
+import { isSafeImageUrl, splitParagraphs, usePublicContent } from '../lib/publicContent';
+import ResponsiveImage from '../components/ResponsiveImage';
 
 export default function OfficeBusinessPage() {
   const { items } = usePublicContent();
@@ -69,6 +70,14 @@ export default function OfficeBusinessPage() {
                   key={pkg.id}
                   className="bg-cta-honeySoft/70 border border-cta-honey/40 rounded-xl p-4"
                 >
+                  {isSafeImageUrl(pkg.image_url) && (
+                    <ResponsiveImage
+                      src={pkg.image_url}
+                      alt={pkg.title}
+                      contentType="paket_harga"
+                      className="rounded-lg border border-cta-honey/30 mb-3"
+                    />
+                  )}
                   <div className="font-display font-bold text-navy-primary text-sm">
                     {pkg.title}
                   </div>
@@ -168,6 +177,14 @@ export default function OfficeBusinessPage() {
                   key={pkg.id}
                   className="bg-cta-honeySoft/70 border border-cta-honey/40 rounded-xl p-4"
                 >
+                  {isSafeImageUrl(pkg.image_url) && (
+                    <ResponsiveImage
+                      src={pkg.image_url}
+                      alt={pkg.title}
+                      contentType="paket_harga"
+                      className="rounded-lg border border-cta-honey/30 mb-3"
+                    />
+                  )}
                   <div className="font-display font-bold text-navy-primary text-sm">
                     {pkg.title}
                   </div>

@@ -7,6 +7,7 @@ import {
   splitParagraphs,
   usePublicContent,
 } from '../lib/publicContent';
+import ResponsiveImage from '../components/ResponsiveImage';
 
 export default function RoboticsPage() {
   const { items } = usePublicContent();
@@ -148,6 +149,14 @@ export default function RoboticsPage() {
                       className="bg-white border border-warm-border rounded-2xl p-5 flex flex-col justify-between gap-3"
                     >
                       <div>
+                        {isSafeImageUrl(pkg.image_url) && (
+                          <ResponsiveImage
+                            src={pkg.image_url}
+                            alt={pkg.title}
+                            contentType="paket_harga"
+                            className="rounded-xl border border-warm-border mb-3"
+                          />
+                        )}
                         <h3 className="font-display font-bold text-navy-primary text-base mb-1">
                           {pkg.title}
                         </h3>
@@ -194,6 +203,15 @@ export default function RoboticsPage() {
                       key={partner.id}
                       className="bg-white border border-warm-border rounded-2xl p-5"
                     >
+                      {isSafeImageUrl(partner.image_url) && (
+                        <ResponsiveImage
+                          src={partner.image_url}
+                          alt={partner.title}
+                          contentType="mitra_sekolah"
+                          defaultWidth={480}
+                          className="rounded-xl border border-warm-border mb-3"
+                        />
+                      )}
                       <h3 className="font-display font-bold text-navy-primary text-base mb-1.5">
                         {partner.title}
                       </h3>
@@ -234,11 +252,11 @@ export default function RoboticsPage() {
                 className="bg-warm-canvas border border-warm-border rounded-2xl p-6 scroll-mt-24"
               >
                 {item.imageUrl && (
-                  <img
+                  <ResponsiveImage
                     src={item.imageUrl}
                     alt={item.title}
-                    loading="lazy"
-                    className="w-full h-44 object-cover rounded-xl mb-4 border border-warm-border"
+                    contentType="custom_project"
+                    className="rounded-xl mb-4 border border-warm-border"
                   />
                 )}
                 <h3 className="font-display font-bold text-navy-primary text-lg mb-2">
@@ -291,11 +309,11 @@ export default function RoboticsPage() {
               >
                 <div>
                   {kit.imageUrl && (
-                    <img
+                    <ResponsiveImage
                       src={kit.imageUrl}
                       alt={kit.title}
-                      loading="lazy"
-                      className="w-full h-40 object-cover rounded-xl mb-4 border border-warm-border"
+                      contentType="kit_robotika"
+                      className="rounded-xl mb-4 border border-warm-border"
                     />
                   )}
                   <div className="text-xs font-semibold text-cta-terracotta mb-2">

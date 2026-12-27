@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { portalDelete, portalGet, portalPatch, portalPost } from '../../lib/portalApi';
 import { getPublicContentUrl } from '../../lib/publicContent';
+import { resolveImagePreset } from '../../lib/cloudinaryImage';
+import ResponsiveImage from '../ResponsiveImage';
 
 const PAGE_LIMIT = 20;
 const ALLOWED_IMAGE_MIME_TYPES = new Set([
@@ -251,16 +253,59 @@ function validateImageUrlClient(rawUrl) {
   return 'Tautan gambar harus berupa path relatif (/images/...) atau URL https://.';
 }
 
-function optimizeCloudinaryUrl(rawUrl) {
-  const value = String(rawUrl || '').trim();
-  if (!value) return '';
-  if (value.includes('/image/upload/f_auto,q_auto/')) {
-    return value;
+function formatFileSize(bytes) {
+  const num = Number(bytes);
+  if (!Number.isFinite(num) || num <= 0) return '';
+  if (num >= 1024 * 1024) {
+    return `${(num / (1024 * 1024)).toFixed(2)} MB`;
   }
-  if (value.includes('/image/upload/')) {
-    return value.replace('/image/upload/', '/image/upload/f_auto,q_auto/');
+  return `${Math.max(1, Math.round(num / 1024))} KB`;
+}
+
+async function verifyDecodableImage(file) {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(file);
+      const width = bitmap.width;
+      const height = bitmap.height;
+      if (typeof bitmap.close === 'function') {
+        bitmap.close();
+      }
+      if (width > 0 && height > 0) {
+        return { width, height };
+      }
+    } catch {
+      // Lanjut fallback Image() bila createImageBitmap gagal untuk format/browser tertentu.
+    }
   }
-  return value;
+
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const width = img.naturalWidth;
+      const height = img.naturalHeight;
+      URL.revokeObjectURL(objectUrl);
+      if (width > 0 && height > 0) {
+        resolve({ width, height });
+      } else {
+        reject(
+          new Error(
+            'File gambar tidak dapat dibaca. Pastikan file benar-benar gambar JPG, PNG, WebP, atau AVIF yang utuh.'
+          )
+        );
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(
+        new Error(
+          'File rusak atau bukan gambar valid. Pastikan file benar-benar JPG, PNG, WebP, atau AVIF.'
+        )
+      );
+    };
+    img.src = objectUrl;
+  });
 }
 
 function uploadFileToCloudinary({
@@ -268,6 +313,8 @@ function uploadFileToCloudinary({
   apiKey,
   timestamp,
   folder,
+  allowedFormats,
+  transformation,
   signature,
   file,
   onProgress,
@@ -278,6 +325,8 @@ function uploadFileToCloudinary({
     formData.append('api_key', apiKey);
     formData.append('timestamp', String(timestamp));
     formData.append('folder', folder);
+    formData.append('allowed_formats', allowedFormats);
+    formData.append('transformation', transformation);
     formData.append('signature', signature);
 
     const xhr = new XMLHttpRequest();
@@ -360,6 +409,7 @@ export default function AdminPublicContentPanel({
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadNotice, setUploadNotice] = useState(null);
+  const [uploadedMeta, setUploadedMeta] = useState(null);
   const [previewFailed, setPreviewFailed] = useState(false);
 
   const loadContents = useCallback(
@@ -514,6 +564,7 @@ export default function AdminPublicContentPanel({
     setForm(DEFAULT_FORM);
     setUploadNotice(null);
     setUploadProgress(0);
+    setUploadedMeta(null);
     setPreviewFailed(false);
   }
 
@@ -532,6 +583,7 @@ export default function AdminPublicContentPanel({
     setFormNotice(null);
     setUploadNotice(null);
     setUploadProgress(0);
+    setUploadedMeta(null);
     setPreviewFailed(false);
     if (formRef.current && typeof formRef.current.scrollIntoView === 'function') {
       formRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -548,7 +600,7 @@ export default function AdminPublicContentPanel({
     if (!ALLOWED_IMAGE_MIME_TYPES.has(file.type)) {
       setUploadNotice({
         type: 'error',
-        text: 'Format gambar tidak didukung. Gunakan file JPG, PNG, WebP, atau AVIF.',
+        text: 'Format file ditolak. Gunakan gambar JPG, PNG, WebP, atau AVIF (SVG, HEIC, PDF, dan file non-gambar tidak diizinkan).',
       });
       return;
     }
@@ -565,6 +617,9 @@ export default function AdminPublicContentPanel({
     setUploadProgress(5);
 
     try {
+      const localDims = await verifyDecodableImage(file);
+      if (!mountedRef.current) return;
+
       const sigRes = await portalPost('/api/admin/cloudinary-signature', {});
       if (!mountedRef.current) return;
 
@@ -577,7 +632,9 @@ export default function AdminPublicContentPanel({
         !sigRes.ok ||
         !sigRes.data?.cloudName ||
         !sigRes.data?.apiKey ||
-        !sigRes.data?.signature
+        !sigRes.data?.signature ||
+        !sigRes.data?.allowed_formats ||
+        !sigRes.data?.transformation
       ) {
         setUploadNotice({
           type: 'error',
@@ -591,6 +648,8 @@ export default function AdminPublicContentPanel({
         apiKey: sigRes.data.apiKey,
         timestamp: sigRes.data.timestamp,
         folder: sigRes.data.folder,
+        allowedFormats: sigRes.data.allowed_formats,
+        transformation: sigRes.data.transformation,
         signature: sigRes.data.signature,
         file,
         onProgress: (percent) => {
@@ -601,9 +660,9 @@ export default function AdminPublicContentPanel({
       });
       if (!mountedRef.current) return;
 
-      const optimizedUrl = optimizeCloudinaryUrl(uploaded.secure_url);
-      const urlError = validateImageUrlClient(optimizedUrl);
-      if (urlError || !optimizedUrl) {
+      const masterUrl = String(uploaded.secure_url || '').trim();
+      const urlError = validateImageUrlClient(masterUrl);
+      if (urlError || !masterUrl) {
         setUploadNotice({
           type: 'error',
           text: urlError || 'URL gambar dari Cloudinary tidak valid.',
@@ -611,7 +670,13 @@ export default function AdminPublicContentPanel({
         return;
       }
 
-      setForm((prev) => ({ ...prev, image_url: optimizedUrl }));
+      setForm((prev) => ({ ...prev, image_url: masterUrl }));
+      setUploadedMeta({
+        width: Number(uploaded.width) || localDims.width,
+        height: Number(uploaded.height) || localDims.height,
+        bytes: Number(uploaded.bytes) || file.size,
+        format: typeof uploaded.format === 'string' ? uploaded.format.toUpperCase() : '',
+      });
       setPreviewFailed(false);
       setUploadProgress(100);
       if (typeof onMetricBadge === 'function') {
@@ -619,7 +684,7 @@ export default function AdminPublicContentPanel({
       }
       setUploadNotice({
         type: 'success',
-        text: 'Gambar berhasil diunggah ke Cloudinary (f_auto,q_auto). Klik Simpan untuk menyimpan tautan ke D1.',
+        text: 'Gambar master berhasil diunggah ke Cloudinary (maks. 1600px, 0 Read/Write D1). Klik Simpan untuk menyimpan tautan ke D1.',
       });
     } catch (err) {
       if (!mountedRef.current) return;
@@ -638,6 +703,7 @@ export default function AdminPublicContentPanel({
     setForm((prev) => ({ ...prev, image_url: '' }));
     setUploadNotice(null);
     setUploadProgress(0);
+    setUploadedMeta(null);
     setPreviewFailed(false);
   }
 
@@ -792,6 +858,10 @@ export default function AdminPublicContentPanel({
       ...DEFAULT_FORM,
       content_type: prev.content_type,
     }));
+    setUploadedMeta(null);
+    setUploadNotice(null);
+    setUploadProgress(0);
+    setPreviewFailed(false);
     setFormNotice({
       type: 'success',
       text: `Konten "${created.title}" disimpan sebagai ${created.status} (${res.d1Writes} Write D1). Klik "Publikasikan ke Website" jika siap tayang.`,
@@ -881,6 +951,7 @@ export default function AdminPublicContentPanel({
 
   const slugPreview = toSlugPreview(form.slug, form.title);
   const fieldGuide = getFieldGuide(form.content_type);
+  const activeImagePreset = resolveImagePreset({ contentType: form.content_type });
   const trimmedImageUrl = form.image_url.trim();
   const canPreviewImage =
     trimmedImageUrl.length > 0 && validateImageUrlClient(trimmedImageUrl) === null;
@@ -1177,6 +1248,7 @@ export default function AdminPublicContentPanel({
                   value={form.image_url}
                   onChange={(e) => {
                     setForm((p) => ({ ...p, image_url: e.target.value }));
+                    setUploadedMeta(null);
                     setPreviewFailed(false);
                   }}
                   placeholder="/images/artikel.webp atau https://res.cloudinary.com/..."
@@ -1233,32 +1305,55 @@ export default function AdminPublicContentPanel({
               )}
 
               {trimmedImageUrl.length > 0 && (
-                <div className="mt-2.5 flex flex-wrap items-center gap-3 rounded-xl border border-warm-border bg-warm-canvas/60 p-2.5">
-                  {canPreviewImage && !previewFailed ? (
-                    <img
-                      src={trimmedImageUrl}
-                      alt="Pratinjau gambar konten"
-                      onError={() => setPreviewFailed(true)}
-                      className="h-16 w-24 rounded-lg object-cover border border-warm-border bg-white shrink-0"
-                    />
-                  ) : (
-                    <div className="h-16 w-24 rounded-lg border border-warm-border bg-white flex items-center justify-center text-[10px] text-slate-500 text-center px-1 shrink-0">
-                      Pratinjau tidak tersedia
+                <div className="mt-2.5 flex flex-col sm:flex-row sm:items-start gap-3.5 rounded-xl border border-warm-border bg-warm-canvas/60 p-3">
+                  <div
+                    className={`shrink-0 ${
+                      activeImagePreset.ratio === '1:1' ? 'w-28 sm:w-32' : 'w-full sm:w-56'
+                    }`}
+                  >
+                    {canPreviewImage && !previewFailed ? (
+                      <ResponsiveImage
+                        src={trimmedImageUrl}
+                        alt="Pratinjau gambar konten"
+                        contentType={form.content_type}
+                        defaultWidth={480}
+                        sizes="(max-width: 640px) 100vw, 240px"
+                        onError={() => setPreviewFailed(true)}
+                        className="rounded-lg border border-warm-border"
+                      />
+                    ) : (
+                      <div
+                        className={`w-full ${activeImagePreset.containerClass} rounded-lg border border-warm-border bg-white flex items-center justify-center text-[11px] text-slate-500 text-center px-2`}
+                      >
+                        Pratinjau tidak tersedia
+                      </div>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-navy-soft text-navy-primary text-[11px] font-semibold">
+                        {activeImagePreset.previewBadge}
+                      </span>
+                      {uploadedMeta && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-white border border-warm-border text-slate-600 text-[11px] font-medium">
+                          {uploadedMeta.width} × {uploadedMeta.height} px
+                          {uploadedMeta.bytes ? ` • ${formatFileSize(uploadedMeta.bytes)}` : ''}
+                          {uploadedMeta.format ? ` • ${uploadedMeta.format}` : ''}
+                        </span>
+                      )}
                     </div>
-                  )}
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <p className="text-[11px] font-semibold text-navy-primary">
-                      Pratinjau Gambar Aktif
-                    </p>
-                    <p className="text-[11px] font-mono text-slate-600 truncate">
+                    <p className="text-[11px] font-mono text-slate-600 break-all line-clamp-2">
                       {trimmedImageUrl}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Rasio pratinjau mengikuti Kategori Konten ({CONTENT_TYPE_LABELS[form.content_type] || form.content_type}).
                     </p>
                   </div>
                   <button
                     type="button"
                     disabled={uploadingImage || saving}
                     onClick={handleClearImage}
-                    className="px-2.5 py-1.5 rounded-lg border border-cta-terracotta/30 bg-cta-terracottaSoft hover:bg-cta-terracotta hover:text-white disabled:opacity-50 text-cta-terracottaDark text-xs font-semibold transition shrink-0"
+                    className="px-3 py-1.5 rounded-lg border border-cta-terracotta/30 bg-cta-terracottaSoft hover:bg-cta-terracotta hover:text-white disabled:opacity-50 text-cta-terracottaDark text-xs font-semibold transition shrink-0 self-start"
                   >
                     Hapus Gambar
                   </button>

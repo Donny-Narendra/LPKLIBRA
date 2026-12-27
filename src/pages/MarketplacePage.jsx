@@ -8,6 +8,7 @@ import {
   trackToWaIntent,
   usePublicContent,
 } from '../lib/publicContent';
+import ResponsiveImage from '../components/ResponsiveImage';
 
 function creatorForTrack(trackCode) {
   switch (trackCode) {
@@ -129,11 +130,13 @@ export default function MarketplacePage() {
             >
               <div>
                 {item.imageUrl && (
-                  <img
+                  <ResponsiveImage
                     src={item.imageUrl}
                     alt={item.title}
-                    loading="lazy"
-                    className="w-full h-44 object-cover rounded-xl mb-4 border border-warm-border"
+                    contentType={
+                      item.category === 'kit-robotika' ? 'kit_robotika' : 'kreasi_alumni'
+                    }
+                    className="rounded-xl mb-4 border border-warm-border"
                   />
                 )}
                 <div className="inline-block bg-warm-alt text-navy-primary text-xs font-semibold px-2.5 py-1 rounded-md mb-3">

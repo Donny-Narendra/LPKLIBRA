@@ -8,6 +8,7 @@ import {
   trackToWaIntent,
   usePublicContent,
 } from '../lib/publicContent';
+import ResponsiveImage from '../components/ResponsiveImage';
 
 function formatBlogDate(value) {
   if (!value) {
@@ -119,10 +120,13 @@ export default function BlogPage() {
 
           <article className="bg-white border border-warm-border rounded-2xl p-6 sm:p-9 shadow-sm">
             {activePost.imageUrl && (
-              <img
+              <ResponsiveImage
                 src={activePost.imageUrl}
                 alt={activePost.title}
-                className="w-full max-h-[420px] object-cover rounded-xl mb-6 border border-warm-border"
+                contentType="blog"
+                variant="banner"
+                priority
+                className="rounded-xl mb-6 border border-warm-border"
               />
             )}
 
@@ -222,11 +226,12 @@ export default function BlogPage() {
                 className="bg-white border border-warm-border rounded-2xl p-6 sm:p-7 shadow-sm"
               >
                 {post.imageUrl && (
-                  <img
+                  <ResponsiveImage
                     src={post.imageUrl}
                     alt={post.title}
-                    loading="lazy"
-                    className="w-full h-52 sm:h-64 object-cover rounded-xl mb-4 border border-warm-border"
+                    contentType="blog"
+                    variant="banner"
+                    className="rounded-xl mb-4 border border-warm-border"
                   />
                 )}
 
