@@ -1,17 +1,10 @@
 import { PRIORITY_1A, PRIORITY_1B, waUrl } from '../data/siteContent';
-import { isSafeImageUrl, usePublicContent } from '../lib/publicContent';
-import { formatPackagePriceLabel } from '../lib/packageFormat';
-import ResponsiveImage from '../components/ResponsiveImage';
-import PackageBodyText from '../components/PackageBodyText';
+import { getMainPackagesAndPromos, usePublicContent } from '../lib/publicContent';
+import ActivePackagesSection from '../components/ActivePackagesSection';
 
 export default function OfficeBusinessPage() {
   const { items } = usePublicContent();
-  const officePackages = items.paket_harga
-    .filter((pkg) => pkg.track_code === 'perkantoran')
-    .slice(0, 3);
-  const businessPackages = items.paket_harga
-    .filter((pkg) => pkg.track_code === 'bisnis_erp')
-    .slice(0, 3);
+  const activePackages = getMainPackagesAndPromos(items, { includePromos: true });
   return (
     <div className="py-12 sm:py-16">
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
@@ -28,6 +21,11 @@ export default function OfficeBusinessPage() {
             dibatasi maksimal 8 peserta dengan fasilitas laptop dan internet cepat.
           </p>
         </div>
+
+        <ActivePackagesSection
+          packages={activePackages}
+          className="mb-10"
+        />
 
         {/* Prioritas 1A */}
         <section
@@ -64,43 +62,6 @@ export default function OfficeBusinessPage() {
               </ul>
             </div>
           </div>
-
-          {officePackages.length > 0 && (
-            <div className="grid sm:grid-cols-2 gap-4 mb-6">
-              {officePackages.map((pkg) => {
-                const priceLabel = formatPackagePriceLabel(pkg.summary);
-                return (
-                  <div
-                    key={pkg.id}
-                    className="bg-cta-honeySoft/70 border border-cta-honey/40 rounded-xl p-4"
-                  >
-                    {isSafeImageUrl(pkg.image_url) && (
-                      <ResponsiveImage
-                        src={pkg.image_url}
-                        alt={pkg.title}
-                        contentType="paket_harga"
-                        className="rounded-lg border border-cta-honey/30 mb-3"
-                      />
-                    )}
-                    <div className="font-display font-bold text-navy-primary text-sm">
-                      {pkg.title}
-                    </div>
-                    {priceLabel && (
-                      <div className="text-sm font-semibold text-cta-terracottaDark mt-1">
-                        {priceLabel}
-                      </div>
-                    )}
-                    <PackageBodyText
-                      body={pkg.body}
-                      className="mt-2"
-                      textClassName="text-xs sm:text-sm text-slate-700 leading-relaxed"
-                      listClassName="text-xs sm:text-sm text-slate-700 leading-relaxed"
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          )}
 
           <a
             href={waUrl('office')}
@@ -175,43 +136,6 @@ export default function OfficeBusinessPage() {
               </p>
             </div>
           </div>
-
-          {businessPackages.length > 0 && (
-            <div className="grid sm:grid-cols-2 gap-4 mb-6">
-              {businessPackages.map((pkg) => {
-                const priceLabel = formatPackagePriceLabel(pkg.summary);
-                return (
-                  <div
-                    key={pkg.id}
-                    className="bg-cta-honeySoft/70 border border-cta-honey/40 rounded-xl p-4"
-                  >
-                    {isSafeImageUrl(pkg.image_url) && (
-                      <ResponsiveImage
-                        src={pkg.image_url}
-                        alt={pkg.title}
-                        contentType="paket_harga"
-                        className="rounded-lg border border-cta-honey/30 mb-3"
-                      />
-                    )}
-                    <div className="font-display font-bold text-navy-primary text-sm">
-                      {pkg.title}
-                    </div>
-                    {priceLabel && (
-                      <div className="text-sm font-semibold text-cta-terracottaDark mt-1">
-                        {priceLabel}
-                      </div>
-                    )}
-                    <PackageBodyText
-                      body={pkg.body}
-                      className="mt-2"
-                      textClassName="text-xs sm:text-sm text-slate-700 leading-relaxed"
-                      listClassName="text-xs sm:text-sm text-slate-700 leading-relaxed"
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          )}
 
           <a
             href={waUrl('bisnis')}

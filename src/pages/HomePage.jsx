@@ -4,28 +4,34 @@ import TrustStrip from '../components/TrustStrip';
 import FaqSection from '../components/FaqSection';
 import ResponsiveImage from '../components/ResponsiveImage';
 import PackageBodyText from '../components/PackageBodyText';
+import ActivePackagesSection from '../components/ActivePackagesSection';
 import { PRIORITY_1A, PRIORITY_1B, ROBOTICS_TIERS, waUrl } from '../data/siteContent';
-import { isSafeImageUrl, trackToWaIntent, usePublicContent } from '../lib/publicContent';
+import {
+  getActivePromos,
+  getMainPackagesAndPromos,
+  getRoboticsPackages,
+  isSafeImageUrl,
+  trackToWaIntent,
+  usePublicContent,
+} from '../lib/publicContent';
 import { formatPackagePriceLabel } from '../lib/packageFormat';
-
-const TRACK_LABELS = {
-  perkantoran: 'Perkantoran Modern',
-  bisnis_erp: 'Aplikasi Bisnis & ERP',
-  robotika: 'Robotika',
-};
 
 export default function HomePage() {
   const { items } = usePublicContent();
-  const activePromo = items.promo[0] || null;
+  const activePromos = getActivePromos(items);
+  const activePromo = activePromos[0] || null;
   const activePromoSummary = activePromo
     ? formatPackagePriceLabel(activePromo.summary)
     : '';
-  const mainPackages = items.paket_harga
-    .filter((pkg) => pkg.track_code !== 'robotika')
-    .slice(0, 4);
-  const roboticsPackages = items.paket_harga
-    .filter((pkg) => pkg.track_code === 'robotika')
-    .slice(0, 2);
+  const mainPackagesOnly = getMainPackagesAndPromos(items, { includePromos: false });
+  const extraNonRoboticsPromos = activePromos
+    .slice(1)
+    .filter((promo) => promo.track_code !== 'robotika');
+  const mainPackages =
+    mainPackagesOnly.length > 0
+      ? [...mainPackagesOnly, ...extraNonRoboticsPromos]
+      : activePromos.filter((promo) => promo.track_code !== 'robotika');
+  const roboticsPackages = getRoboticsPackages(items).slice(0, 2);
 
   return (
     <>
@@ -45,6 +51,7 @@ export default function HomePage() {
                   <ResponsiveImage
                     src={activePromo.image_url}
                     alt={activePromo.title}
+                    ratio="16:9"
                     contentType="promo"
                     variant="banner"
                     priority
@@ -156,61 +163,10 @@ export default function HomePage() {
             </div>
           ))}
         </div>
-        {mainPackages.length > 0 && (
-          <div id="paket-harga" className="mt-10 pt-8 border-t border-warm-border scroll-mt-24">
-            <div className="max-w-2xl mb-6">
-              <div className="text-xs font-semibold uppercase tracking-wider text-cta-terracotta mb-1.5">
-                Paket Biaya &amp; Gelombang Aktif
-              </div>
-              <h3 className="font-display font-bold text-navy-primary text-xl sm:text-2xl">
-                Pilihan Paket Program Perkantoran &amp; Bisnis
-              </h3>
-            </div>
-            <div className="grid md:grid-cols-2 gap-5">
-              {mainPackages.map((pkg) => {
-                const priceLabel = formatPackagePriceLabel(pkg.summary);
-                const trackLabel = TRACK_LABELS[pkg.track_code] || 'Program Utama';
-                return (
-                  <div
-                    key={pkg.id}
-                    className="bg-warm-canvas border border-warm-border rounded-2xl p-6 flex flex-col justify-between gap-4"
-                  >
-                    <div>
-                      {isSafeImageUrl(pkg.image_url) && (
-                        <ResponsiveImage
-                          src={pkg.image_url}
-                          alt={pkg.title}
-                          contentType="paket_harga"
-                          className="rounded-xl border border-warm-border mb-4"
-                        />
-                      )}
-                      <span className="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white border border-warm-border text-navy-primary mb-2.5">
-                        {trackLabel}
-                      </span>
-                      <h4 className="font-display font-bold text-navy-primary text-lg mb-1.5">
-                        {pkg.title}
-                      </h4>
-                      {priceLabel && (
-                        <p className="text-sm font-semibold text-cta-terracottaDark mb-2">
-                          {priceLabel}
-                        </p>
-                      )}
-                      <PackageBodyText body={pkg.body} />
-                    </div>
-                    <a
-                      href={waUrl(trackToWaIntent(pkg.track_code))}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center bg-navy-primary hover:bg-navy-dark text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition self-start"
-                    >
-                      Tanya Jadwal &amp; Cicilan (WA)
-                    </a>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
+        <ActivePackagesSection
+          packages={mainPackages}
+          className="mt-10 pt-8 border-t border-warm-border"
+        />
       </section>
 
       {/* Layar 3: Blok Kepercayaan */}

@@ -182,6 +182,59 @@ export function splitParagraphs(text) {
 }
 
 /**
+ * Memastikan item konten publik valid dan berstatus 'terbit'
+ * (payload Edge Cache umumnya hanya berisi item terbit, namun pemeriksaan ini
+ * tetap menjaga keamanan jika properti `status` turut disertakan).
+ */
+export function isPublishedItem(item) {
+  if (!item || typeof item !== 'object') {
+    return false;
+  }
+  if (typeof item.status === 'string' && item.status.trim() !== '') {
+    return item.status.trim() === 'terbit';
+  }
+  return true;
+}
+
+/**
+ * Mengambil seluruh item promo aktif berstatus 'terbit'.
+ */
+export function getActivePromos(items) {
+  return toArray(items?.promo)
+    .filter((item) => isPublishedItem(item))
+    .map((item) => ({ ...item, content_type: item.content_type || 'promo' }));
+}
+
+/**
+ * Mengambil item paket_harga (dan opsional promo) berstatus 'terbit'
+ * untuk jalur perkantoran, bisnis_erp, atau umum (tidak dibatasi ke robotika).
+ */
+export function getMainPackagesAndPromos(items, { includePromos = true } = {}) {
+  const packages = toArray(items?.paket_harga)
+    .filter((item) => isPublishedItem(item) && item.track_code !== 'robotika')
+    .map((item) => ({ ...item, content_type: item.content_type || 'paket_harga' }));
+
+  if (!includePromos) {
+    return packages;
+  }
+
+  const promos = toArray(items?.promo)
+    .filter((item) => isPublishedItem(item) && item.track_code !== 'robotika')
+    .map((item) => ({ ...item, content_type: item.content_type || 'promo' }));
+
+  return [...promos, ...packages];
+}
+
+/**
+ * Mengambil item paket_harga berstatus 'terbit' khusus jalur robotika.
+ */
+export function getRoboticsPackages(items) {
+  return toArray(items?.paket_harga)
+    .filter((item) => isPublishedItem(item) && item.track_code === 'robotika')
+    .map((item) => ({ ...item, content_type: item.content_type || 'paket_harga' }));
+}
+
+/**
  * Memetakan kode jalur program ke intent pesan WhatsApp otomatis LPK Libra.
  */
 export function trackToWaIntent(trackCode) {
