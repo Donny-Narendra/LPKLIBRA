@@ -28,6 +28,39 @@ const MAX_SLUG_LENGTH = 120;
 const MAX_SUMMARY_LENGTH = 1000;
 const MAX_BODY_LENGTH = 50000;
 const MAX_IMAGE_URL_LENGTH = 500;
+const GOOGLE_REVIEWS_SLUG = 'google-reviews-url';
+
+function validateHttpsUrl(rawUrl) {
+  if (typeof rawUrl !== 'string') {
+    return { valid: false, error: 'Tautan Google Bisnis harus berupa URL https:// yang valid.' };
+  }
+  const value = rawUrl.trim();
+  if (value.length === 0 || value.length > MAX_SUMMARY_LENGTH) {
+    return {
+      valid: false,
+      error: `Tautan Google Bisnis wajib diisi (maksimal ${MAX_SUMMARY_LENGTH} karakter).`,
+    };
+  }
+  const lower = value.toLowerCase();
+  if (lower.startsWith('data:') || lower.startsWith('javascript:')) {
+    return {
+      valid: false,
+      error: 'Tautan Google Bisnis tidak boleh menggunakan skema data: atau javascript:.',
+    };
+  }
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol === 'https:') {
+      return { valid: true, value };
+    }
+  } catch {
+    // Kembalikan error standar di bawah.
+  }
+  return {
+    valid: false,
+    error: 'Tautan Google Bisnis wajib diawali https:// dan berupa URL yang valid.',
+  };
+}
 
 function hasOwn(obj, key) {
   return Object.prototype.hasOwnProperty.call(obj, key);
@@ -307,6 +340,16 @@ export async function onRequestPatch({ request, env, params }) {
         );
       }
       next.status = candidateStatus;
+    }
+
+    if (next.content_type === 'testimoni' && next.slug === GOOGLE_REVIEWS_SLUG) {
+      const urlCheck = validateHttpsUrl(next.summary);
+      if (!urlCheck.valid) {
+        return jsonResponse(
+          { error: urlCheck.error },
+          { status: 400, d1Metrics: d1 }
+        );
+      }
     }
 
     const unchanged =

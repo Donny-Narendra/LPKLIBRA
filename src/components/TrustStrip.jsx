@@ -1,5 +1,10 @@
-import { SITE, TRUST_PILLARS } from '../data/siteContent';
-import { isSafeImageUrl, splitParagraphs, usePublicContent } from '../lib/publicContent';
+import { GOOGLE_REVIEWS_URL, SITE, TRUST_PILLARS } from '../data/siteContent';
+import {
+  extractTestimonialsAndGoogleReviewsUrl,
+  isSafeImageUrl,
+  splitParagraphs,
+  usePublicContent,
+} from '../lib/publicContent';
 import ResponsiveImage from './ResponsiveImage';
 
 const TRACK_LABELS = {
@@ -10,7 +15,9 @@ const TRACK_LABELS = {
 
 export default function TrustStrip() {
   const { items } = usePublicContent();
-  const testimonials = items.testimoni.slice(0, 6);
+  const { testimonials: allTestimonials, googleReviewsUrl } =
+    extractTestimonialsAndGoogleReviewsUrl(items.testimoni, GOOGLE_REVIEWS_URL);
+  const testimonials = allTestimonials.slice(0, 6);
   const partnerSchools = items.mitra_sekolah.slice(0, 6);
 
   return (
@@ -49,18 +56,24 @@ export default function TrustStrip() {
           </div>
         </div>
 
-        {testimonials.length > 0 && (
-          <div id="testimoni" className="pt-4 border-t border-warm-border scroll-mt-24">
-            <div className="max-w-2xl mb-6">
-              <div className="text-xs font-semibold uppercase tracking-wider text-cta-terracotta mb-1.5">
-                Testimoni Alumni
-              </div>
-              <h3 className="font-display font-bold text-navy-primary text-xl sm:text-2xl">
-                Cerita Lulusan &amp; Peserta LPK Libra
-              </h3>
+        <div id="testimoni" className="pt-4 border-t border-warm-border scroll-mt-24">
+          <div className="max-w-2xl mb-6">
+            <div className="text-xs font-semibold uppercase tracking-wider text-cta-terracotta mb-1.5">
+              Testimoni Alumni
             </div>
+            <h3 className="font-display font-bold text-navy-primary text-xl sm:text-2xl">
+              Cerita Lulusan &amp; Peserta LPK Libra
+            </h3>
+            {testimonials.length === 0 && (
+              <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
+                Baca ulasan asli peserta dan alumni Kursus Libra Computer Ngawi langsung di
+                halaman Google Bisnis kami.
+              </p>
+            )}
+          </div>
 
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {testimonials.length > 0 && (
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-7">
               {testimonials.map((item) => {
                 const quote = splitParagraphs(item.body)[0] || item.summary || '';
                 const trackLabel = TRACK_LABELS[item.track_code] || 'Alumni LPK Libra';
@@ -101,8 +114,48 @@ export default function TrustStrip() {
                 );
               })}
             </div>
+          )}
+
+          <div className="bg-white border border-warm-border rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start sm:items-center gap-3">
+              <div
+                aria-hidden="true"
+                className="inline-flex items-center justify-center px-2.5 py-1 rounded-lg bg-cta-honeySoft border border-cta-honey/40 text-amber-600 text-xs font-bold tracking-tight shrink-0"
+              >
+                ★★★★★
+              </div>
+              <div>
+                <div className="font-display font-bold text-navy-primary text-sm sm:text-base">
+                  Ulasan Google • Kursus Libra Computer Ngawi
+                </div>
+                <p className="text-xs sm:text-sm text-slate-600">
+                  Lihat testimoni lengkap dari alumni dan wali siswa di profil Google Bisnis resmi kami.
+                </p>
+              </div>
+            </div>
+
+            <a
+              href={googleReviewsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 bg-navy-primary hover:bg-navy-dark text-white font-semibold text-sm px-5 py-3 rounded-xl transition shrink-0 text-center shadow-sm"
+            >
+              <span>Lihat Semua Testimoni</span>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+                className="w-4 h-4 shrink-0"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M5.22 14.78a.75.75 0 0 0 1.06 0l7.22-7.22v5.69a.75.75 0 0 0 1.5 0v-7.5a.75.75 0 0 0-.75-.75h-7.5a.75.75 0 0 0 0 1.5h5.69l-7.22 7.22a.75.75 0 0 0 0 1.06Z"
+                  clipRule="evenodd"
+                />
+              </svg>
+            </a>
           </div>
-        )}
+        </div>
 
         {partnerSchools.length > 0 && (
           <div id="mitra-sekolah" className="pt-4 border-t border-warm-border scroll-mt-24">

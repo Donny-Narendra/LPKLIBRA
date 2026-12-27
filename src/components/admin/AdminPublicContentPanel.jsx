@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { portalDelete, portalGet, portalPatch, portalPost } from '../../lib/portalApi';
-import { getPublicContentUrl } from '../../lib/publicContent';
+import {
+  GOOGLE_REVIEWS_SLUG,
+  getPublicContentUrl,
+  isSafeHttpsUrl,
+} from '../../lib/publicContent';
+import { GOOGLE_REVIEWS_URL } from '../../data/siteContent';
 import { resolveImagePreset } from '../../lib/cloudinaryImage';
 import ResponsiveImage from '../ResponsiveImage';
 
@@ -128,7 +133,7 @@ function buildProductMarketingMarkdown(items) {
   const byType = (type) => published.filter((item) => item.content_type === type);
   const paketHarga = byType('paket_harga');
   const promo = byType('promo');
-  const testimoni = byType('testimoni');
+  const testimoni = byType('testimoni').filter((item) => item.slug !== GOOGLE_REVIEWS_SLUG);
   const mitraSekolah = byType('mitra_sekolah');
   const customProjects = byType('custom_project');
 
@@ -412,6 +417,11 @@ export default function AdminPublicContentPanel({
   const [uploadedMeta, setUploadedMeta] = useState(null);
   const [previewFailed, setPreviewFailed] = useState(false);
 
+  const [googleReviewsItem, setGoogleReviewsItem] = useState(null);
+  const [googleReviewsUrlInput, setGoogleReviewsUrlInput] = useState(GOOGLE_REVIEWS_URL);
+  const [savingGoogleReviews, setSavingGoogleReviews] = useState(false);
+  const [googleReviewsNotice, setGoogleReviewsNotice] = useState(null);
+
   const loadContents = useCallback(
     async ({ type = '', status = '', targetPage = 1 } = {}) => {
       setLoadingList(true);
@@ -436,8 +446,34 @@ export default function AdminPublicContentPanel({
         return;
       }
 
-      setContentsList(Array.isArray(res.data?.contents) ? res.data.contents : []);
+      const loadedRows = Array.isArray(res.data?.contents) ? res.data.contents : [];
+      setContentsList(loadedRows);
       setPage(Number(res.data?.page) || targetPage);
+
+      const foundReviews = loadedRows.find(
+        (row) => row.content_type === 'testimoni' && row.slug === GOOGLE_REVIEWS_SLUG
+      );
+      if (foundReviews) {
+        setGoogleReviewsItem(foundReviews);
+        setGoogleReviewsUrlInput(
+          isSafeHttpsUrl(foundReviews.summary) ? foundReviews.summary.trim() : GOOGLE_REVIEWS_URL
+        );
+      } else if (!type && targetPage === 1 && loadedRows.length === PAGE_LIMIT) {
+        const extraRes = await portalGet(
+          `/api/admin/contents?content_type=testimoni&limit=${PAGE_LIMIT}&page=1`
+        );
+        if (mountedRef.current && extraRes.ok) {
+          const testiRows = Array.isArray(extraRes.data?.contents) ? extraRes.data.contents : [];
+          const foundExtra = testiRows.find((row) => row.slug === GOOGLE_REVIEWS_SLUG);
+          if (foundExtra) {
+            setGoogleReviewsItem(foundExtra);
+            setGoogleReviewsUrlInput(
+              isSafeHttpsUrl(foundExtra.summary) ? foundExtra.summary.trim() : GOOGLE_REVIEWS_URL
+            );
+          }
+        }
+      }
+
       if (typeof onMetricBadgeRef.current === 'function') {
         onMetricBadgeRef.current(`Konten publik (${res.d1Reads} Read D1)`);
       }
@@ -496,6 +532,101 @@ export default function AdminPublicContentPanel({
         `total: ${counts.total ?? 0}). Metrik: ${res.d1Reads} Read / ${res.d1Writes} Write D1.`,
     });
     setPublishing(false);
+  }
+
+  async function handleSaveGoogleReviewsUrl(e) {
+    e.preventDefault();
+    if (savingGoogleReviews) return;
+
+    const trimmedUrl = googleReviewsUrlInput.trim();
+    if (!isSafeHttpsUrl(trimmedUrl)) {
+      setGoogleReviewsNotice({
+        type: 'error',
+        text: 'Tautan Google Bisnis wajib diawali https:// dan berupa URL yang valid (bukan javascript: atau data:).',
+      });
+      return;
+    }
+
+    if (
+      googleReviewsItem &&
+      (googleReviewsItem.summary || '').trim() === trimmedUrl &&
+      googleReviewsItem.status === 'terbit'
+    ) {
+      if (typeof onMetricBadge === 'function') {
+        onMetricBadge('Tautan Google Bisnis (0 Write D1)');
+      }
+      setGoogleReviewsNotice({
+        type: 'success',
+        text: 'Tidak ada perubahan terdeteksi — tautan tidak dikirim ulang (0 Write D1).',
+      });
+      return;
+    }
+
+    setSavingGoogleReviews(true);
+    setGoogleReviewsNotice(null);
+
+    let res;
+    if (googleReviewsItem) {
+      const patch = {};
+      if ((googleReviewsItem.summary || '').trim() !== trimmedUrl) {
+        patch.summary = trimmedUrl;
+      }
+      if (googleReviewsItem.status !== 'terbit') {
+        patch.status = 'terbit';
+      }
+      res = await portalPatch(
+        `/api/admin/contents/${encodeURIComponent(googleReviewsItem.id)}`,
+        patch
+      );
+    } else {
+      res = await portalPost('/api/admin/contents', {
+        content_type: 'testimoni',
+        slug: GOOGLE_REVIEWS_SLUG,
+        title: 'Tautan Google Bisnis (Lihat Semua Testimoni)',
+        summary: trimmedUrl,
+        body: '',
+        image_url: '',
+        status: 'terbit',
+      });
+    }
+
+    if (!mountedRef.current) return;
+
+    if (res.status === 401) {
+      if (typeof onUnauthorized === 'function') onUnauthorized();
+      return;
+    }
+    if (!res.ok || !res.data?.content) {
+      setGoogleReviewsNotice({
+        type: 'error',
+        text: res.error || 'Gagal menyimpan tautan Google Bisnis.',
+      });
+      setSavingGoogleReviews(false);
+      return;
+    }
+
+    const saved = res.data.content;
+    setGoogleReviewsItem(saved);
+    setGoogleReviewsUrlInput(saved.summary || trimmedUrl);
+    setContentsList((prev) => {
+      const existsInList = prev.some((row) => row.id === saved.id);
+      if (existsInList) {
+        return prev.map((row) => (row.id === saved.id ? saved : row));
+      }
+      if (page === 1 && matchesActiveFilters(saved, typeFilter, statusFilter)) {
+        return [saved, ...prev].slice(0, PAGE_LIMIT);
+      }
+      return prev;
+    });
+
+    if (typeof onMetricBadge === 'function') {
+      onMetricBadge(`Tautan Google Bisnis (${res.d1Writes} Write D1)`);
+    }
+    setGoogleReviewsNotice({
+      type: 'success',
+      text: `Tautan Google Bisnis tersimpan (${res.d1Writes} Write D1). Klik "Publikasikan ke Website" agar tombol publik ikut diperbarui.`,
+    });
+    setSavingGoogleReviews(false);
   }
 
   function handleSelectMarketingPreset(presetType, defaultTrack = '') {
@@ -804,6 +935,12 @@ export default function AdminPublicContentPanel({
         }
         return prev.map((row) => (row.id === updated.id ? updated : row));
       });
+      if (updated.content_type === 'testimoni' && updated.slug === GOOGLE_REVIEWS_SLUG) {
+        setGoogleReviewsItem(updated);
+        setGoogleReviewsUrlInput(
+          isSafeHttpsUrl(updated.summary) ? updated.summary.trim() : GOOGLE_REVIEWS_URL
+        );
+      }
 
       if (typeof onMetricBadge === 'function') {
         onMetricBadge(`Perbarui konten (${res.d1Writes} Write D1)`);
@@ -936,6 +1073,10 @@ export default function AdminPublicContentPanel({
     }
 
     setContentsList((prev) => prev.filter((row) => row.id !== item.id));
+    if (googleReviewsItem?.id === item.id) {
+      setGoogleReviewsItem(null);
+      setGoogleReviewsUrlInput(GOOGLE_REVIEWS_URL);
+    }
     if (editingItem?.id === item.id) {
       resetForm();
     }
@@ -1050,6 +1191,66 @@ export default function AdminPublicContentPanel({
                   {preset.title}
                 </h3>
                 <p className="text-xs text-slate-600 mt-1 leading-relaxed">{preset.desc}</p>
+
+                {preset.id === 'testimoni' && (
+                  <form
+                    onSubmit={handleSaveGoogleReviewsUrl}
+                    className="mt-3 pt-3 border-t border-warm-border space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <label
+                        htmlFor="google-reviews-url-input"
+                        className="text-[11px] font-semibold text-navy-primary"
+                      >
+                        Tautan Google Bisnis (Lihat Semua Testimoni)
+                      </label>
+                      {isSafeHttpsUrl(googleReviewsUrlInput) && (
+                        <a
+                          href={googleReviewsUrlInput.trim()}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[11px] font-semibold text-cta-terracotta hover:underline shrink-0"
+                        >
+                          Uji ↗
+                        </a>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        id="google-reviews-url-input"
+                        type="text"
+                        inputMode="url"
+                        maxLength={1000}
+                        value={googleReviewsUrlInput}
+                        onChange={(e) => {
+                          setGoogleReviewsUrlInput(e.target.value);
+                          setGoogleReviewsNotice(null);
+                        }}
+                        placeholder={GOOGLE_REVIEWS_URL}
+                        className="min-w-0 flex-1 rounded-lg border border-warm-border bg-warm-canvas px-2.5 py-1.5 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-navy-primary"
+                      />
+                      <button
+                        type="submit"
+                        disabled={savingGoogleReviews}
+                        className="shrink-0 px-2.5 py-1.5 rounded-lg bg-cta-terracotta hover:bg-cta-terracottaDark disabled:opacity-60 text-white text-xs font-semibold transition"
+                      >
+                        {savingGoogleReviews ? '...' : 'Simpan'}
+                      </button>
+                    </div>
+                    {googleReviewsNotice && (
+                      <p
+                        role="status"
+                        className={`text-[11px] leading-snug ${
+                          googleReviewsNotice.type === 'success'
+                            ? 'text-status-green'
+                            : 'text-cta-terracottaDark'
+                        }`}
+                      >
+                        {googleReviewsNotice.text}
+                      </p>
+                    )}
+                  </form>
+                )}
               </div>
               <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-warm-border">
                 <button

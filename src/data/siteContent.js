@@ -1,3 +1,5 @@
+export const GOOGLE_REVIEWS_URL = 'https://maps.app.goo.gl/ibu2Q4YpUurLEC6y6';
+
 export const SITE = {
   brandName: 'LPK Libra Ngawi',
   legalName: 'LKP Libra Computer Ngawi',

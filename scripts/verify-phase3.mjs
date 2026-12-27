@@ -493,6 +493,7 @@ async function runSuite() {
       { method: 'GET', path: '/api/admin/classes/cls_aktif_01/enrollments' },
       { method: 'POST', path: '/api/admin/certificates', body: { class_id: 'cls_aktif_01', student_ids: ['sis_01'] } },
       { method: 'POST', path: '/api/admin/contents', body: { content_type: 'blog', title: 'RBAC Guard Test' } },
+      { method: 'POST', path: '/api/admin/cloudinary-signature', body: {} },
       { method: 'POST', path: '/api/admin/publish' },
     ];
 
@@ -932,6 +933,61 @@ async function runSuite() {
       });
       assert.equal(badImgRes.status, 400, `image_url base64 harus ditolak 400, dapat ${badImgRes.status}`);
       assert.equal(badImgRes.writes, '0', `image_url base64 X-D1-Writes harus '0', dapat '${badImgRes.writes}'`);
+
+      const badJsImgRes = await admin.request('POST', '/api/admin/contents', {
+        body: {
+          content_type: 'blog',
+          slug: `uji-jsurl-${Date.now()}`,
+          title: 'Uji Penolakan JS URL',
+          image_url: 'javascript:alert(1)',
+        },
+      });
+      assert.equal(badJsImgRes.status, 400, `image_url javascript: harus ditolak 400, dapat ${badJsImgRes.status}`);
+      assert.equal(badJsImgRes.writes, '0', `image_url javascript: X-D1-Writes harus '0', dapat '${badJsImgRes.writes}'`);
+
+      const badGoogleReviewRes = await admin.request('POST', '/api/admin/contents', {
+        body: {
+          content_type: 'testimoni',
+          slug: 'google-reviews-url',
+          title: 'Tautan Google Bisnis (Uji)',
+          summary: 'javascript:alert(1)',
+          status: 'terbit',
+        },
+      });
+      assert.equal(
+        badGoogleReviewRes.status,
+        400,
+        `google-reviews-url javascript: harus ditolak 400, dapat ${badGoogleReviewRes.status}`
+      );
+      assert.equal(badGoogleReviewRes.writes, '0', `google-reviews-url invalid X-D1-Writes harus '0'`);
+
+      const cloudSigRes = await admin.request('POST', '/api/admin/cloudinary-signature', {
+        body: {},
+      });
+      assert.ok(
+        cloudSigRes.status === 200 || cloudSigRes.status === 503,
+        `POST /api/admin/cloudinary-signature harus 200 atau 503, dapat ${cloudSigRes.status}`
+      );
+      if (cloudSigRes.status === 503) {
+        assert.equal(
+          cloudSigRes.json?.code,
+          'CLOUDINARY_NOT_CONFIGURED',
+          '503 cloudinary-signature wajib mengembalikan code CLOUDINARY_NOT_CONFIGURED.'
+        );
+      } else {
+        assert.ok(cloudSigRes.json?.signature, '200 cloudinary-signature wajib mengembalikan signature.');
+      }
+      assert.equal(cloudSigRes.reads, '0', `cloudinary-signature X-D1-Reads harus '0', dapat '${cloudSigRes.reads}'`);
+      assert.equal(cloudSigRes.writes, '0', `cloudinary-signature X-D1-Writes harus '0', dapat '${cloudSigRes.writes}'`);
+
+      quotaRows.push({
+        scenario: 'Tanda Tangan Cloudinary Admin',
+        reads: cloudSigRes.reads ?? '-',
+        writes: cloudSigRes.writes ?? '-',
+        cache: 'N/A',
+        target: '0 R / 0 W',
+        status: cloudSigRes.reads === '0' && cloudSigRes.writes === '0' ? 'PASS' : 'FAIL',
+      });
 
       logPass(6, 'Isolasi Draf Konten Publik + Patch-Only 0-Write', [
         `POST draf '${testSlug}': ${createRes.status} -> publik X-D1-Reads=${pubAfterDraft.reads} (draf tidak tampil)`,

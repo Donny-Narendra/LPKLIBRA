@@ -93,6 +93,8 @@ export function fetchPublishedPublicContent({ force = false } = {}) {
   return request;
 }
 
+export const GOOGLE_REVIEWS_SLUG = 'google-reviews-url';
+
 /**
  * Memvalidasi URL gambar agar hanya mengizinkan path relatif aman ('/')
  * atau protokol HTTP/HTTPS. Menolak skema berbahaya seperti javascript:/data:.
@@ -114,6 +116,56 @@ export function isSafeImageUrl(url) {
   } catch {
     return false;
   }
+}
+
+/**
+ * Memvalidasi URL eksternal ketat yang wajib memakai protokol https://
+ * (menolak javascript:, data:, http:, dan path relatif).
+ */
+export function isSafeHttpsUrl(url) {
+  if (typeof url !== 'string') {
+    return false;
+  }
+  const trimmed = url.trim();
+  if (!trimmed) {
+    return false;
+  }
+  const lower = trimmed.toLowerCase();
+  if (lower.startsWith('javascript:') || lower.startsWith('data:')) {
+    return false;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Memisahkan record khusus `google-reviews-url` dari daftar kutipan testimoni alumni,
+ * sekaligus mengembalikan URL Google Bisnis yang aman (atau fallback default).
+ */
+export function extractTestimonialsAndGoogleReviewsUrl(testimoniItems, fallbackUrl = '') {
+  const list = Array.isArray(testimoniItems) ? testimoniItems : [];
+  const testimonials = [];
+  let customUrl = '';
+
+  for (const item of list) {
+    if (!item || typeof item !== 'object') continue;
+    if (item.slug === GOOGLE_REVIEWS_SLUG) {
+      if (!customUrl && isSafeHttpsUrl(item.summary)) {
+        customUrl = item.summary.trim();
+      }
+      continue;
+    }
+    testimonials.push(item);
+  }
+
+  return {
+    testimonials,
+    googleReviewsUrl: customUrl || fallbackUrl,
+  };
 }
 
 /**
