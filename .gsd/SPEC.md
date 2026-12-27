@@ -89,17 +89,18 @@ Seluruh poin berikut bersifat mengikat (*non-negotiable constraints*) di seluruh
 
 ## 6. Model Data Konseptual Cloudflare D1
 
-Skema dikunci pada **7 tabel inti** dan **7 indeks esensial**, tanpa menyimpan file biner (PDF/gambar) di dalam D1:
+Skema dikunci pada **8 tabel inti** dan **7 indeks sekunder esensial**, tanpa menyimpan file biner (PDF/gambar) di dalam D1:
 
-* **7 Tabel Inti:**
-  1. **Pengguna:** Identitas login, peran, nama tampilan, hash sandi, data kontak terenkripsi (+ *blind index* opsional), status aktif, versi baris.
-  2. **Program & Jalur:** Katalog program sesuai hierarki (`perkantoran`, `bisnis_erp`, `robotika`), urutan tampil, standar modul kompetensi, status aktif, versi baris.
-  3. **Kelas / Angkatan:** Relasi program & instruktur pengampu, kode angkatan, jadwal ringkas, **1 kolom tautan Google Classroom** (tingkat kelas), status (`aktif`/`selesai`/`arsip`), versi baris.
-  4. **Kepesertaan & Raport:** Menggabungkan pendaftaran siswa dan seluruh nilai raport/catatan dalam **1 baris tunggal** (nilai diringkas dalam 1 kolom JSON terstruktur agar ubah beberapa nilai = 1 *Write*), versi baris.
-  5. **Sertifikat:** Nomor sertifikat unik, ID siswa, nama lulusan, *snapshot* paten nama program & rincian kompetensi (cek sertifikat = 1 baris tanpa *join*), tanggal terbit, status validasi, versi baris.
-  6. **Konten Publik & Etalase:** Sumber `/blog`, Kreasi Alumni, studi kasus Rancang Bangun Custom, Kit Robotika, dan promo aktif dengan status `draf`/`terbit` serta tautan gambar statis, versi baris.
-  7. **Ringkasan & Versi Global:** Maksimal 1 baris penyimpan angka total rekap dasbor Admin (siswa aktif, kelas aktif, sertifikat terbit, versi publikasi global) agar pembukaan beranda Admin = **1 *Read***.
-* **7 Indeks Esensial:**
+* **8 Tabel Inti:**
+  1. **Pengguna (`users`):** Identitas login, peran, nama tampilan, hash sandi, data kontak terenkripsi (+ *blind index* opsional), status aktif, versi baris.
+  2. **Program & Jalur (`programs`):** Katalog program sesuai hierarki (`perkantoran`, `bisnis_erp`, `robotika`), urutan tampil, standar modul kompetensi, status aktif, versi baris.
+  3. **Kelas / Angkatan (`classes`):** Relasi program & instruktur pengampu, kode angkatan, jadwal ringkas, **1 kolom tautan Google Classroom** (tingkat kelas), status (`aktif`/`selesai`/`arsip`), versi baris.
+  4. **Kepesertaan & Raport (`enrollments_reports`):** Menggabungkan pendaftaran siswa dan seluruh nilai raport/catatan dalam **1 baris tunggal** (nilai diringkas dalam 1 kolom JSON terstruktur agar ubah beberapa nilai = 1 *Write*), versi baris.
+  5. **Sertifikat (`certificates`):** Nomor sertifikat unik, ID siswa, nama lulusan, *snapshot* paten nama program & rincian kompetensi (cek sertifikat = 1 baris tanpa *join*), tanggal terbit, status validasi, versi baris.
+  6. **Konten Publik & Etalase (`public_contents`):** Sumber `/blog`, Kreasi Alumni, studi kasus Rancang Bangun Custom, Kit Robotika, dan promo aktif dengan status `draf`/`terbit` serta tautan gambar statis, versi baris.
+  7. **Ringkasan & Versi Global (`global_summary`):** Maksimal 1 baris penyimpan angka total rekap dasbor Admin (siswa aktif, kelas aktif, sertifikat terbit, versi publikasi global) agar pembukaan beranda Admin = **1 *Read***.
+  8. **Pemantauan KPI & Progres Siswa (`student_progress`):** 1 siswa = 1 baris JSON (`student_id TEXT PRIMARY KEY REFERENCES users(id)`) memuat 5 pilar (`pembayaran_json`, `absensi_json`, `materi_json`, `tugas_tes_json`, `alumni_tasks_json`), `mentor_note`, `parent_pin_hash`, `row_version`, `updated_at`, dan `updated_by`. Seluruh akses langsung melalui Primary Key `student_id` sehingga **0 indeks sekunder tambahan**. Kolom `pembayaran_json` diisolasi ketat hanya untuk `admin` dan `orang_tua`.
+* **7 Indeks Sekunder Esensial (Tetap 7):**
   1. Indeks unik identitas login pada *Pengguna* (1 *Read* per login).
   2. Indeks pencarian Admin (`peran + status aktif`) pada *Pengguna* (*pagination* maks. 20 baris).
   3. Indeks ruang lingkup Instruktur (`ID instruktur + status kelas + versi baris`) pada *Kelas*.

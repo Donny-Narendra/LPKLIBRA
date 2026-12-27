@@ -4,8 +4,8 @@
 
 ## Current Position
 - **Milestone:** LPK Libra v2 — Web Marketing Hangat & Portal Akademik Hemat Kuota D1
-- **Current Phase:** Phase 3 — Sertifikasi Online (PDF Client-Side + Edge Cache), Publikasi Edge Admin, & Audit Kuota D1
-- **Phase Status:** Complete (Waves 1–4 & Browser Checkpoint Approved)
+- **Current Phase:** Phase 4 — Pemantauan KPI & Progres Siswa + Portal Orang Tua (`student_progress`, 8 tabel inti, tetap 7 indeks sekunder)
+- **Phase Status:** Complete (Kode, Build, `verify-phase3.mjs` 9/9 PASS, & `verify-progress-kpi.mjs` 6/6 PASS)
 - **Spec Status:** `FINALIZED` (`.gsd/SPEC.md`)
 
 ## Progress Summary
@@ -14,6 +14,7 @@
 | 1 | Marketing Publik & UI/UX Hangat (0 Read D1) | Complete (Kode & Verifikasi Otomatis Selesai) |
 | 2 | Fondasi Database Cloudflare D1 (7 tabel, 7 indeks), Auth Stateless Terenkripsi, Penanda Versi Cloudflare Edge, & Portal 3 Peran | Complete (Kode & 9/9 Verifikasi Otomatis PASS) |
 | 3 | Sertifikasi Online (PDF Client-Side + Edge Cache), Publikasi Edge Admin, & Audit Kuota D1 | Complete (Kode & 9/9 Verifikasi Otomatis PASS) |
+| 4 | Pemantauan KPI & Progres Siswa + Portal Orang Tua (`student_progress`, 8 tabel inti, tetap 7 indeks sekunder) | Complete (Kode & 6/6 Verifikasi Otomatis PASS) |
 
 ## Completed Milestones / Setup
 - [x] `.gsd/SPEC.md` berstatus `FINALIZED`.
@@ -36,7 +37,7 @@
 - **0 Read D1** untuk seluruh halaman publik & saat *reload* portal tanpa perubahan (via Penanda Versi Cloudflare Edge — Opsi B).
 - **Zero Background Activity** (dilarang polling, heartbeat, WebSocket, live search per ketikan, auto-save ke D1, `last_active`).
 - **Patch-Only Write** (*client-side diff*, 0 Write jika tidak ada perubahan) & **0 Read pasca-simpan**.
-- **TEPAT 7 tabel inti + TEPAT 7 indeks esensial** di Cloudflare D1, tanpa menyimpan file biner (PDF/gambar).
+- **TEPAT 8 tabel inti + TEPAT 7 indeks sekunder esensial** di Cloudflare D1 (tabel ke-8 `student_progress` diakses langsung via Primary Key `student_id` tanpa indeks sekunder), tanpa menyimpan file biner (PDF/gambar).
 - **Auth Stateless & Enkripsi Web Crypto Native:** PBKDF2-SHA256 (100k iterasi), AES-GCM-256 (`contact_encrypted`), HMAC-SHA256 (`contact_blind_index`), HS256 JWT `HttpOnly` cookie.
 
 ## Sisa Item Non-Kode (Pra-Deploy)

@@ -63,6 +63,20 @@
 
 ---
 
+### Phase 4: Pemantauan KPI & Progres Siswa + Portal Orang Tua (8 Tabel Inti, Tetap 7 Indeks Sekunder)
+- **Status:** `Complete (Kode & Verifikasi Otomatis 100% PASS)`
+- **Objective:**
+  - Menambahkan secara resmi tabel ke-8 `student_progress` (1 siswa = 1 baris JSON, akses langsung via Primary Key `student_id`, **0 indeks sekunder baru** sehingga skema D1 tetap memiliki TEPAT 7 indeks sekunder esensial).
+  - Membangun autentikasi stateless khusus Orang Tua (`libra_parent_session`, PBKDF2-SHA256 PIN + rate limit 5 gagal/15 menit di Edge Cache) dan halaman pantau khusus `/pantau-progres`.
+  - Menerapkan isolasi ketat kolom `pembayaran_json` (hanya `admin` & `orang_tua`) dan Edge Cache terpisah peran (`parent` vs `student`) + Penanda Versi Edge (`progress:ver:<student_id>`) untuk **0 Read D1** saat reload tanpa perubahan.
+  - Menerapkan endpoint tulis 1-Write column-scoped update untuk Admin (pembayaran, tugas alumni, reset PIN) & Instruktur (absensi, materi, tugas/tes, tugas alumni, catatan mentor + Smart Paste Google Sheets 100% client-side).
+  - Menambahkan tab "Progres Belajar" di Portal Siswa (4 pilar akademik tanpa pembayaran).
+- **Verification Criteria:**
+  - `sqlite_master` memverifikasi TEPAT 8 tabel inti dan TEPAT 7 indeks sekunder.
+  - Uji E2E `scripts/verify-progress-kpi.mjs` dan `scripts/verify-phase3.mjs` lulus 100%.
+
+---
+
 ## Sisa Item Non-Kode (Pra-Deploy Produksi)
 - [ ] Pengisian 3 placeholder di `.agents/product-marketing.md`.
 - [ ] Checklist pra-deploy produksi (konfigurasi secrets/env Cloudflare, migrasi D1 remote, verifikasi redirect 301 `www.lpklibra.com` → `https://lpklibra.com`, dan uji visual akhir).
