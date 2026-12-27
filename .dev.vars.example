@@ -15,3 +15,9 @@ CONTACT_HMAC_KEY_B64=ganti_dengan_32_byte_hmac_key_base64
 
 # Catatan bootstrap akun admin awal (password awal dev di migrations/0002_seed.sql wajib segera diganti di produksi)
 ADMIN_BOOTSTRAP_NOTE=Ganti_password_admin_awal_segera_setelah_deploy_produksi
+
+# Kredensial Cloudinary untuk Signed Direct Upload gambar konten publik (0 Read/Write D1)
+# Dapatkan dari Cloudinary Dashboard -> Settings -> API Keys
+CLOUDINARY_CLOUD_NAME=ganti_dengan_cloudinary_cloud_name
+CLOUDINARY_API_KEY=ganti_dengan_cloudinary_api_key
+CLOUDINARY_API_SECRET=ganti_dengan_cloudinary_api_secret

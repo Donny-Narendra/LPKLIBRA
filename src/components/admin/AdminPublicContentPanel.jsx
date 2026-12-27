@@ -2,6 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { portalDelete, portalGet, portalPatch, portalPost } from '../../lib/portalApi';
 
 const PAGE_LIMIT = 20;
+const ALLOWED_IMAGE_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/avif',
+]);
+const MAX_IMAGE_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 
 const CONTENT_TYPES = [
   { value: 'paket_harga', label: 'Paket Harga & Cicilan', group: 'marketing' },
@@ -243,6 +250,76 @@ function validateImageUrlClient(rawUrl) {
   return 'Tautan gambar harus berupa path relatif (/images/...) atau URL https://.';
 }
 
+function optimizeCloudinaryUrl(rawUrl) {
+  const value = String(rawUrl || '').trim();
+  if (!value) return '';
+  if (value.includes('/image/upload/f_auto,q_auto/')) {
+    return value;
+  }
+  if (value.includes('/image/upload/')) {
+    return value.replace('/image/upload/', '/image/upload/f_auto,q_auto/');
+  }
+  return value;
+}
+
+function uploadFileToCloudinary({
+  cloudName,
+  apiKey,
+  timestamp,
+  folder,
+  signature,
+  file,
+  onProgress,
+}) {
+  return new Promise((resolve, reject) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('api_key', apiKey);
+    formData.append('timestamp', String(timestamp));
+    formData.append('folder', folder);
+    formData.append('signature', signature);
+
+    const xhr = new XMLHttpRequest();
+    xhr.open(
+      'POST',
+      `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`
+    );
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && typeof onProgress === 'function') {
+        const percent = Math.min(
+          100,
+          Math.max(0, Math.round((event.loaded / event.total) * 100))
+        );
+        onProgress(percent);
+      }
+    };
+
+    xhr.onload = () => {
+      let parsed = null;
+      try {
+        parsed = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+      } catch {
+        parsed = null;
+      }
+      if (xhr.status >= 200 && xhr.status < 300 && parsed?.secure_url) {
+        resolve(parsed);
+        return;
+      }
+      const message =
+        parsed?.error?.message ||
+        `Gagal mengunggah gambar ke Cloudinary (HTTP ${xhr.status}).`;
+      reject(new Error(message));
+    };
+
+    xhr.onerror = () => {
+      reject(new Error('Gagal terhubung ke Cloudinary. Periksa koneksi internet Anda.'));
+    };
+
+    xhr.send(formData);
+  });
+}
+
 function matchesActiveFilters(item, typeFilter, statusFilter) {
   if (typeFilter && item.content_type !== typeFilter) return false;
   if (statusFilter && item.status !== statusFilter) return false;
@@ -257,6 +334,7 @@ export default function AdminPublicContentPanel({
 }) {
   const mountedRef = useRef(true);
   const formRef = useRef(null);
+  const fileInputRef = useRef(null);
   const onUnauthorizedRef = useRef(onUnauthorized);
   const onMetricBadgeRef = useRef(onMetricBadge);
   onUnauthorizedRef.current = onUnauthorized;
@@ -278,6 +356,10 @@ export default function AdminPublicContentPanel({
   const [saving, setSaving] = useState(false);
   const [formNotice, setFormNotice] = useState(null);
   const [rowBusyId, setRowBusyId] = useState('');
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadNotice, setUploadNotice] = useState(null);
+  const [previewFailed, setPreviewFailed] = useState(false);
 
   const loadContents = useCallback(
     async ({ type = '', status = '', targetPage = 1 } = {}) => {
@@ -373,6 +455,8 @@ export default function AdminPublicContentPanel({
       track_code: defaultTrack,
     });
     setFormNotice(null);
+    setUploadNotice(null);
+    setPreviewFailed(false);
     if (formRef.current && typeof formRef.current.scrollIntoView === 'function') {
       formRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
@@ -427,6 +511,9 @@ export default function AdminPublicContentPanel({
   function resetForm() {
     setEditingItem(null);
     setForm(DEFAULT_FORM);
+    setUploadNotice(null);
+    setUploadProgress(0);
+    setPreviewFailed(false);
   }
 
   function handleStartEdit(item) {
@@ -442,9 +529,115 @@ export default function AdminPublicContentPanel({
       status: item.status || 'draf',
     });
     setFormNotice(null);
+    setUploadNotice(null);
+    setUploadProgress(0);
+    setPreviewFailed(false);
     if (formRef.current && typeof formRef.current.scrollIntoView === 'function') {
       formRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+  }
+
+  async function handleImageFileChange(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || uploadingImage) return;
+
+    setUploadNotice(null);
+
+    if (!ALLOWED_IMAGE_MIME_TYPES.has(file.type)) {
+      setUploadNotice({
+        type: 'error',
+        text: 'Format gambar tidak didukung. Gunakan file JPG, PNG, WebP, atau AVIF.',
+      });
+      return;
+    }
+
+    if (file.size > MAX_IMAGE_FILE_BYTES) {
+      setUploadNotice({
+        type: 'error',
+        text: 'Ukuran file gambar maksimal 5 MB. Kompres gambar terlebih dahulu sebelum mengunggah.',
+      });
+      return;
+    }
+
+    setUploadingImage(true);
+    setUploadProgress(5);
+
+    try {
+      const sigRes = await portalPost('/api/admin/cloudinary-signature', {});
+      if (!mountedRef.current) return;
+
+      if (sigRes.status === 401) {
+        if (typeof onUnauthorized === 'function') onUnauthorized();
+        return;
+      }
+
+      if (
+        !sigRes.ok ||
+        !sigRes.data?.cloudName ||
+        !sigRes.data?.apiKey ||
+        !sigRes.data?.signature
+      ) {
+        setUploadNotice({
+          type: 'error',
+          text: sigRes.error || 'Gagal mendapatkan tanda tangan unggah Cloudinary.',
+        });
+        return;
+      }
+
+      const uploaded = await uploadFileToCloudinary({
+        cloudName: sigRes.data.cloudName,
+        apiKey: sigRes.data.apiKey,
+        timestamp: sigRes.data.timestamp,
+        folder: sigRes.data.folder,
+        signature: sigRes.data.signature,
+        file,
+        onProgress: (percent) => {
+          if (mountedRef.current) {
+            setUploadProgress(Math.max(10, percent));
+          }
+        },
+      });
+      if (!mountedRef.current) return;
+
+      const optimizedUrl = optimizeCloudinaryUrl(uploaded.secure_url);
+      const urlError = validateImageUrlClient(optimizedUrl);
+      if (urlError || !optimizedUrl) {
+        setUploadNotice({
+          type: 'error',
+          text: urlError || 'URL gambar dari Cloudinary tidak valid.',
+        });
+        return;
+      }
+
+      setForm((prev) => ({ ...prev, image_url: optimizedUrl }));
+      setPreviewFailed(false);
+      setUploadProgress(100);
+      if (typeof onMetricBadge === 'function') {
+        onMetricBadge('Unggah gambar Cloudinary (0 Read / 0 Write D1)');
+      }
+      setUploadNotice({
+        type: 'success',
+        text: 'Gambar berhasil diunggah ke Cloudinary (f_auto,q_auto). Klik Simpan untuk menyimpan tautan ke D1.',
+      });
+    } catch (err) {
+      if (!mountedRef.current) return;
+      setUploadNotice({
+        type: 'error',
+        text: err?.message || 'Gagal mengunggah gambar ke Cloudinary.',
+      });
+    } finally {
+      if (mountedRef.current) {
+        setUploadingImage(false);
+      }
+    }
+  }
+
+  function handleClearImage() {
+    setForm((prev) => ({ ...prev, image_url: '' }));
+    setUploadNotice(null);
+    setUploadProgress(0);
+    setPreviewFailed(false);
   }
 
   async function handleSaveForm(e) {
@@ -687,6 +880,9 @@ export default function AdminPublicContentPanel({
 
   const slugPreview = toSlugPreview(form.slug, form.title);
   const fieldGuide = getFieldGuide(form.content_type);
+  const trimmedImageUrl = form.image_url.trim();
+  const canPreviewImage =
+    trimmedImageUrl.length > 0 && validateImageUrlClient(trimmedImageUrl) === null;
 
   return (
     <div className="space-y-6">
@@ -952,19 +1148,101 @@ export default function AdminPublicContentPanel({
               >
                 Tautan Gambar Statis (opsional)
               </label>
-              <input
-                id="content-image-url"
-                type="text"
-                maxLength={500}
-                value={form.image_url}
-                onChange={(e) => setForm((p) => ({ ...p, image_url: e.target.value }))}
-                placeholder="/images/artikel.webp atau https://..."
-                className="w-full rounded-xl border border-warm-border bg-warm-canvas px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-navy-primary"
-              />
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  id="content-image-url"
+                  type="text"
+                  maxLength={500}
+                  value={form.image_url}
+                  onChange={(e) => {
+                    setForm((p) => ({ ...p, image_url: e.target.value }));
+                    setPreviewFailed(false);
+                  }}
+                  placeholder="/images/artikel.webp atau https://res.cloudinary.com/..."
+                  className="flex-1 rounded-xl border border-warm-border bg-warm-canvas px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-navy-primary"
+                />
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/avif"
+                  onChange={handleImageFileChange}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  disabled={uploadingImage || saving}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="shrink-0 px-4 py-2.5 rounded-xl border border-navy-primary/25 bg-navy-soft hover:bg-navy-primary hover:text-white disabled:opacity-60 text-navy-primary text-xs sm:text-sm font-semibold transition"
+                >
+                  {uploadingImage ? `Mengunggah (${uploadProgress}%)...` : 'Unggah Gambar'}
+                </button>
+              </div>
               <p className="text-[11px] text-slate-500 mt-1">
-                Hanya tautan statis (<span className="font-mono">/images/...</span> atau{' '}
-                <span className="font-mono">https://...</span>) — tanpa unggah file biner ke D1.
+                Unggah langsung ke Cloudinary (JPG/PNG/WebP/AVIF, maks. 5 MB, 0 Read/Write D1) atau
+                tempel tautan manual (<span className="font-mono">/images/...</span> atau{' '}
+                <span className="font-mono">https://...</span>).
               </p>
+
+              {uploadingImage && (
+                <div className="mt-2 space-y-1" role="status" aria-live="polite">
+                  <div className="flex items-center justify-between text-[11px] font-medium text-navy-primary">
+                    <span>Mengunggah gambar langsung ke Cloudinary...</span>
+                    <span>{uploadProgress}%</span>
+                  </div>
+                  <div className="w-full h-2 rounded-full bg-warm-alt overflow-hidden">
+                    <div
+                      className="h-full bg-navy-primary transition-all duration-150"
+                      style={{ width: `${uploadProgress}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {uploadNotice && (
+                <div
+                  role="status"
+                  className={`mt-2 rounded-xl px-3.5 py-2 text-xs border ${
+                    uploadNotice.type === 'success'
+                      ? 'bg-status-greenSoft text-status-green border-status-green/30'
+                      : 'bg-cta-terracottaSoft text-cta-terracottaDark border-cta-terracotta/30'
+                  }`}
+                >
+                  {uploadNotice.text}
+                </div>
+              )}
+
+              {trimmedImageUrl.length > 0 && (
+                <div className="mt-2.5 flex flex-wrap items-center gap-3 rounded-xl border border-warm-border bg-warm-canvas/60 p-2.5">
+                  {canPreviewImage && !previewFailed ? (
+                    <img
+                      src={trimmedImageUrl}
+                      alt="Pratinjau gambar konten"
+                      onError={() => setPreviewFailed(true)}
+                      className="h-16 w-24 rounded-lg object-cover border border-warm-border bg-white shrink-0"
+                    />
+                  ) : (
+                    <div className="h-16 w-24 rounded-lg border border-warm-border bg-white flex items-center justify-center text-[10px] text-slate-500 text-center px-1 shrink-0">
+                      Pratinjau tidak tersedia
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <p className="text-[11px] font-semibold text-navy-primary">
+                      Pratinjau Gambar Aktif
+                    </p>
+                    <p className="text-[11px] font-mono text-slate-600 truncate">
+                      {trimmedImageUrl}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={uploadingImage || saving}
+                    onClick={handleClearImage}
+                    className="px-2.5 py-1.5 rounded-lg border border-cta-terracotta/30 bg-cta-terracottaSoft hover:bg-cta-terracotta hover:text-white disabled:opacity-50 text-cta-terracottaDark text-xs font-semibold transition shrink-0"
+                  >
+                    Hapus Gambar
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="sm:col-span-2 lg:col-span-3">
@@ -1007,7 +1285,7 @@ export default function AdminPublicContentPanel({
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || uploadingImage}
               className="bg-navy-primary hover:bg-navy-dark disabled:opacity-60 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition"
             >
               {saving
