@@ -75,6 +75,7 @@ const EXPECTED_TABLES = [
   'global_summary',
   'programs',
   'public_contents',
+  'student_progress',
   'users',
 ];
 
@@ -444,7 +445,7 @@ async function runSuite() {
     const indexNames = indexRows.map((r) => r.name);
     const nonAutoIndexNames = nonAutoIndexRows.map((r) => r.name);
 
-    assert.equal(tableNames.length, 7, `Jumlah tabel inti harus 7, ditemukan ${tableNames.length}: ${tableNames.join(', ')}`);
+    assert.equal(tableNames.length, 8, `Jumlah tabel inti harus 8, ditemukan ${tableNames.length}: ${tableNames.join(', ')}`);
     assert.deepEqual(tableNames, EXPECTED_TABLES, `Daftar tabel inti tidak sesuai: ${tableNames.join(', ')}`);
     assert.equal(indexNames.length, 7, `Jumlah indeks idx_* harus 7, ditemukan ${indexNames.length}: ${indexNames.join(', ')}`);
     assert.deepEqual(indexNames, EXPECTED_INDEXES, `Daftar indeks idx_* tidak sesuai: ${indexNames.join(', ')}`);

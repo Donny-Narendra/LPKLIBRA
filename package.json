@@ -11,7 +11,8 @@
     "d1:seed:dev": "wrangler d1 execute lpklibra-db --local --file=scripts/seed-dev-fixtures.sql",
     "pages:dev": "wrangler pages dev dist --port 8788",
     "test:phase2": "node scripts/verify-phase2.mjs",
-    "test:phase3": "node scripts/verify-phase3.mjs"
+    "test:phase3": "node scripts/verify-phase3.mjs",
+    "test:progress": "node scripts/verify-progress-kpi.mjs"
   },
   "dependencies": {
     "jspdf": "^4.2.1",
