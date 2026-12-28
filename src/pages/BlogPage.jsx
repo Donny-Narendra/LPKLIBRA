@@ -47,6 +47,7 @@ function mapPublishedBlogPost(row) {
   return {
     id: `cms-${row.id}`,
     slug: row.slug || '',
+    trackCode: row.track_code || 'perkantoran',
     cluster: row.track_code === 'robotika' ? 'STEM & Robotika' : 'Karier & Bisnis',
     date: formatBlogDate(row.updated_at),
     readTime,
@@ -56,6 +57,42 @@ function mapPublishedBlogPost(row) {
     imageUrl: isSafeImageUrl(row.image_url) ? row.image_url : '',
     waIntent: trackToWaIntent(row.track_code),
     ctaLabel: ctaLabelForTrack(row.track_code),
+  };
+}
+
+function getRelevantProgram(post) {
+  const isRobotics = post.trackCode === 'robotika' || post.cluster === 'STEM & Robotika';
+  if (isRobotics) {
+    return {
+      badge: 'Program Relevan • STEM & Robotika',
+      title: 'Kelas & Ekstrakurikuler Robotika Pelajar, Otomasi & Kit Belajar',
+      desc: 'Praktik merakit langsung untuk siswa SD–SMK, kemitraan ekskul sekolah mitra di Ngawi, jasa otomasi custom, dan kit siap rakit.',
+      to: '/robotika',
+      cta: 'Buka Halaman Program Robotika',
+      secondaryTo: '/perkantoran-bisnis',
+      secondaryLabel: 'Lihat Program Perkantoran & Bisnis',
+    };
+  }
+  const isBusiness = post.trackCode === 'bisnis_erp' || post.waIntent === 'bisnis';
+  if (isBusiness) {
+    return {
+      badge: 'Program Relevan • Aplikasi Bisnis',
+      title: 'Pelatihan Aplikasi Bisnis: ERP, Pengelolaan Toserba & Koperasi',
+      desc: 'Praktik langsung POS kasir, kontrol stok gudang, pembukuan simpan pinjam, hingga laporan SHU untuk individu maupun staf lembaga.',
+      to: '/perkantoran-bisnis#bisnis',
+      cta: 'Lihat Rincian Program Aplikasi Bisnis',
+      secondaryTo: '/robotika',
+      secondaryLabel: 'Lihat Program Robotika',
+    };
+  }
+  return {
+    badge: 'Program Relevan • Perkantoran Modern',
+    title: 'Pelatihan Kilat 2 Minggu Microsoft Office & Google Workspace',
+    desc: 'Kuasai Word, Excel, PowerPoint, Google Docs, Sheets, dan kolaborasi cloud dalam kelas kecil maks. 8 peserta dengan laptop disediakan.',
+    to: '/perkantoran-bisnis',
+    cta: 'Lihat Rincian Program Perkantoran & Bisnis',
+    secondaryTo: '/robotika',
+    secondaryLabel: 'Lihat Program Robotika',
   };
 }
 
@@ -73,6 +110,12 @@ export default function BlogPage() {
     return BLOG_POSTS.map((post) => ({
       ...post,
       slug: post.slug || post.id,
+      trackCode:
+        post.cluster === 'STEM & Robotika'
+          ? 'robotika'
+          : post.waIntent === 'bisnis'
+          ? 'bisnis_erp'
+          : 'perkantoran',
     }));
   }, [published, items.blog]);
 
@@ -133,6 +176,18 @@ export default function BlogPage() {
         </div>
       );
     }
+
+    const relevantProgram = getRelevantProgram(activePost);
+    const otherPosts = allPosts.filter(
+      (post) => post.id !== activePost.id && post.slug !== activePost.slug
+    );
+    const sameClusterPosts = otherPosts.filter(
+      (post) => post.cluster === activePost.cluster
+    );
+    const diffClusterPosts = otherPosts.filter(
+      (post) => post.cluster !== activePost.cluster
+    );
+    const relatedPosts = [...sameClusterPosts, ...diffClusterPosts].slice(0, 3);
 
     return (
       <div className="py-12 sm:py-16">
@@ -200,6 +255,87 @@ export default function BlogPage() {
               </Link>
             </div>
           </article>
+
+          {/* Blok Artikel Terkait & Program Relevan (Internal Linking SEO/AEO) */}
+          <section
+            aria-label="Artikel terkait dan program relevan"
+            className="bg-warm-canvas border border-warm-border rounded-2xl p-6 sm:p-8 space-y-6"
+          >
+            <div>
+              <h2 className="font-display font-bold text-navy-primary text-xl mb-1">
+                Artikel Terkait &amp; Program Relevan
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600">
+                Lanjutkan eksplorasi ke program pelatihan resmi LPK Libra Ngawi dan panduan terkait lainnya.
+              </p>
+            </div>
+
+            <div className="bg-white border border-warm-border rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1.5">
+                <div className="inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-navy-soft text-navy-primary">
+                  {relevantProgram.badge}
+                </div>
+                <h3 className="font-display font-bold text-navy-primary text-base sm:text-lg leading-snug">
+                  {relevantProgram.title}
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  {relevantProgram.desc}
+                </p>
+              </div>
+              <div className="flex flex-col gap-2 shrink-0">
+                <Link
+                  to={relevantProgram.to}
+                  className="inline-flex items-center justify-center bg-navy-primary hover:bg-navy-dark text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition text-center"
+                >
+                  {relevantProgram.cta}
+                </Link>
+                <Link
+                  to="/cek-sertifikat"
+                  className="inline-flex items-center justify-center border border-warm-border bg-warm-canvas hover:bg-warm-alt text-navy-primary text-xs font-semibold px-4 py-2 rounded-xl transition text-center"
+                >
+                  Cek Keaslian Sertifikat Online
+                </Link>
+              </div>
+            </div>
+
+            {relatedPosts.length > 0 && (
+              <div className="space-y-3">
+                <h3 className="font-display font-semibold text-navy-primary text-sm uppercase tracking-wider">
+                  Artikel Terkait Lainnya
+                </h3>
+                <div className="grid sm:grid-cols-3 gap-3.5">
+                  {relatedPosts.map((relPost) => (
+                    <Link
+                      key={relPost.id}
+                      to={`/blog/${encodeURIComponent(relPost.slug || relPost.id)}`}
+                      className="bg-white border border-warm-border hover:border-navy-primary/40 rounded-xl p-4 flex flex-col justify-between gap-2 transition shadow-sm"
+                    >
+                      <div>
+                        <span className="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-warm-alt text-navy-primary mb-2">
+                          {relPost.cluster}
+                        </span>
+                        <div className="font-display font-bold text-navy-primary text-sm leading-snug line-clamp-3">
+                          {relPost.title}
+                        </div>
+                      </div>
+                      <span className="text-xs font-semibold text-cta-terracotta">
+                        Baca artikel →
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="pt-2 border-t border-warm-border flex flex-wrap items-center gap-4 text-xs font-semibold text-navy-primary">
+              <Link to={relevantProgram.secondaryTo} className="hover:text-cta-terracotta transition">
+                {relevantProgram.secondaryLabel} →
+              </Link>
+              <Link to="/marketplace" className="hover:text-cta-terracotta transition">
+                Lihat Kreasi Alumni &amp; Kit Robotika →
+              </Link>
+            </div>
+          </section>
         </div>
       </div>
     );
@@ -265,7 +401,7 @@ export default function BlogPage() {
               </a>
             </div>
           ) : (
-            posts.map((post) => {
+            posts.map((post, postIdx) => {
               const isExpanded = activeExpandedId === post.id;
               return (
                 <article
@@ -278,6 +414,7 @@ export default function BlogPage() {
                       alt={`Ilustrasi artikel ${post.title} — LPK Libra Ngawi`}
                       contentType="blog"
                       variant="banner"
+                      priority={postIdx === 0}
                       className="rounded-xl mb-4 border border-warm-border"
                     />
                   )}

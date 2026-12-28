@@ -11,6 +11,7 @@ export default function ActivePackagesSection({
   heading = 'Pilihan Paket Program Perkantoran & Bisnis',
   variant = 'detail',
   headingLevel = 'h2',
+  prioritizeFirstImage = false,
   className = '',
 }) {
   if (!Array.isArray(packages) || packages.length === 0) {
@@ -36,12 +37,13 @@ export default function ActivePackagesSection({
       </div>
 
       <div className="grid md:grid-cols-2 gap-5">
-        {packages.map((pkg) => (
+        {packages.map((pkg, idx) => (
           <PackagePromoCard
             key={`${pkg.content_type || 'paket_harga'}-${pkg.id}`}
             pkg={pkg}
             variant={variant}
             headingLevel={cardHeadingLevel}
+            priority={prioritizeFirstImage && idx === 0}
           />
         ))}
       </div>

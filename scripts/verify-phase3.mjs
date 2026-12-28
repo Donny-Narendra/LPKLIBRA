@@ -1191,22 +1191,20 @@ async function runSuite() {
     assert.equal(/import\(\s*['"]qrcode['"]\s*\)/.test(pdfHelperSource), true, 'certificatePdf.js wajib memakai dynamic import("qrcode").');
     assert.equal(/^\s*import\s+[\s\S]*?from\s+['"](jspdf|qrcode)['"]/m.test(pdfHelperSource), false, 'certificatePdf.js dilarang mengimpor jspdf/qrcode secara statis.');
 
-    const pageFiles = collectFiles(path.join(REPO_ROOT, 'src', 'pages'), /\.(js|jsx)$/i);
-    assert.ok(pageFiles.length > 0, 'Tidak ada file ditemukan di src/pages/.');
     const xssViolations = [];
-    for (const file of pageFiles) {
+    for (const file of srcFiles) {
       const content = fs.readFileSync(file, 'utf8');
-      if (/\bdangerouslySetInnerHTML\b/.test(content)) {
+      if (/\bdangerouslySetInnerHTML\s*[=:]/.test(content)) {
         xssViolations.push(path.relative(REPO_ROOT, file));
       }
     }
-    assert.equal(xssViolations.length, 0, `Ditemukan dangerouslySetInnerHTML di src/pages/: ${xssViolations.join(', ')}`);
+    assert.equal(xssViolations.length, 0, `Ditemukan dangerouslySetInnerHTML di src/: ${xssViolations.join(', ')}`);
 
     logPass(8, 'Audit Statis Zero Background Activity & Dynamic PDF Imports', [
       `src/ scanned: ${srcFiles.length} file (0 setInterval, WebSocket, visibilitychange, focus listener)`,
       `functions/ scanned: ${fnFiles.length} file (0 env.R2, 0 BLOB)`,
       `certificatePdf.js: dynamic import('jspdf') & import('qrcode'), 0 static import`,
-      `src/pages/ scanned: ${pageFiles.length} file (0 dangerouslySetInnerHTML)`,
+      `src/ scanned: ${srcFiles.length} file (0 dangerouslySetInnerHTML)`,
     ]);
 
     // ------------------------------------------------------------------
@@ -1329,14 +1327,57 @@ async function runSuite() {
         'GET / wajib memuat <noscript><main> semantic fallback untuk AI crawlers.'
       );
 
-      const jsonLdMatch = homeHtmlRes.text.match(
-        /<script type="application\/ld\+json">([\s\S]*?)<\/script>/
+      const extractJsonLdGraph = (html, routeLabel) => {
+        const match = html.match(
+          /<script type="application\/ld\+json">([\s\S]*?)<\/script>/
+        );
+        assert.ok(match && match[1], `GET ${routeLabel} wajib memuat <script type="application/ld+json">.`);
+        const parsed = JSON.parse(match[1]);
+        assert.ok(Array.isArray(parsed['@graph']), `JSON-LD ${routeLabel} wajib memiliki @graph.`);
+        return parsed['@graph'];
+      };
+
+      const homeGraph = extractJsonLdGraph(homeHtmlRes.text, '/');
+      const orgNode = homeGraph.find(
+        (n) =>
+          Array.isArray(n['@type']) &&
+          n['@type'].includes('EducationalOrganization') &&
+          n['@type'].includes('LocalBusiness')
       );
-      assert.ok(jsonLdMatch && jsonLdMatch[1], 'GET / wajib memuat <script type="application/ld+json">.');
-      const homeGraph = JSON.parse(jsonLdMatch[1])['@graph'] || [];
+      assert.ok(orgNode, 'JSON-LD / wajib memuat EducationalOrganization & LocalBusiness.');
+      assert.equal(orgNode.foundingDate, '2007', 'EducationalOrganization wajib memuat foundingDate "2007".');
+      assert.equal(orgNode.geo?.['@type'], 'GeoCoordinates', 'EducationalOrganization wajib memuat geo GeoCoordinates.');
       assert.ok(
-        homeGraph.some((n) => Array.isArray(n['@type']) && n['@type'].includes('EducationalOrganization')),
-        'JSON-LD / wajib memuat EducationalOrganization.'
+        Number.isFinite(Number(orgNode.geo?.latitude)) && Number.isFinite(Number(orgNode.geo?.longitude)),
+        'geo GeoCoordinates wajib memiliki latitude & longitude numerik.'
+      );
+      const areaNames = (Array.isArray(orgNode.areaServed) ? orgNode.areaServed : []).map((a) =>
+        typeof a === 'string' ? a : a?.name
+      );
+      for (const expectedArea of ['Kabupaten Ngawi', 'Magetan', 'Madiun', 'Sragen']) {
+        assert.equal(
+          areaNames.includes(expectedArea),
+          true,
+          `areaServed wajib memuat '${expectedArea}', ditemukan: ${areaNames.join(', ')}`
+        );
+      }
+      const knowsAbout = Array.isArray(orgNode.knowsAbout) ? orgNode.knowsAbout : [];
+      for (const expectedTopic of [
+        'Microsoft Office',
+        'Google Workspace',
+        'Sistem ERP & Koperasi',
+        'Robotika Edukasi',
+        'Otomasi & Rancang Bangun',
+      ]) {
+        assert.equal(
+          knowsAbout.includes(expectedTopic),
+          true,
+          `knowsAbout wajib memuat '${expectedTopic}'.`
+        );
+      }
+      assert.ok(
+        Array.isArray(orgNode.sameAs) && orgNode.sameAs.length >= 3,
+        'EducationalOrganization wajib memuat sameAs tautan resmi Google Maps/sosmed.'
       );
       assert.ok(
         homeGraph.some((n) => n['@type'] === 'Course'),
@@ -1350,11 +1391,12 @@ async function runSuite() {
       const officeHtmlRes = await anon.request('GET', '/perkantoran-bisnis');
       assert.equal(officeHtmlRes.status, 200);
       assert.equal(officeHtmlRes.reads, '0');
-      const officeLdMatch = officeHtmlRes.text.match(
-        /<script type="application\/ld\+json">([\s\S]*?)<\/script>/
+      assert.equal(officeHtmlRes.writes, '0');
+      const officeGraph = extractJsonLdGraph(officeHtmlRes.text, '/perkantoran-bisnis');
+      assert.ok(
+        officeGraph.some((n) => n['@type'] === 'BreadcrumbList' && n.itemListElement?.length >= 2),
+        'JSON-LD /perkantoran-bisnis wajib memuat BreadcrumbList.'
       );
-      assert.ok(officeLdMatch && officeLdMatch[1], 'GET /perkantoran-bisnis wajib memuat JSON-LD.');
-      const officeGraph = JSON.parse(officeLdMatch[1])['@graph'] || [];
       const officeCourse = officeGraph.find((n) => n['@type'] === 'Course');
       assert.ok(officeCourse, 'JSON-LD /perkantoran-bisnis wajib memuat Course.');
       const officeOffers = Array.isArray(officeCourse.offers)
@@ -1365,24 +1407,76 @@ async function runSuite() {
         'JSON-LD Course /perkantoran-bisnis wajib memuat Offer IDR dengan nominal price 450000 dari promo aktif.'
       );
 
+      const roboticsHtmlRes = await anon.request('GET', '/robotika');
+      assert.equal(roboticsHtmlRes.status, 200);
+      assert.equal(roboticsHtmlRes.reads, '0');
+      assert.equal(roboticsHtmlRes.writes, '0');
+      const roboticsGraph = extractJsonLdGraph(roboticsHtmlRes.text, '/robotika');
+      assert.ok(
+        roboticsGraph.some((n) => n['@type'] === 'BreadcrumbList' && n.itemListElement?.length >= 2),
+        'JSON-LD /robotika wajib memuat BreadcrumbList.'
+      );
+
+      const blogListRes = await anon.request('GET', '/blog');
+      assert.equal(blogListRes.status, 200);
+      assert.equal(blogListRes.reads, '0');
+      assert.equal(blogListRes.writes, '0');
+      const blogListGraph = extractJsonLdGraph(blogListRes.text, '/blog');
+      assert.ok(
+        blogListGraph.some((n) => n['@type'] === 'BreadcrumbList' && n.itemListElement?.length >= 2),
+        'JSON-LD /blog wajib memuat BreadcrumbList.'
+      );
+
       const blogDetailRes = await anon.request(
         'GET',
         '/blog/standar-kerja-ganda-office-google-workspace'
       );
       assert.equal(blogDetailRes.status, 200);
       assert.equal(blogDetailRes.reads, '0');
+      assert.equal(blogDetailRes.writes, '0');
+      const blogDetailGraph = extractJsonLdGraph(
+        blogDetailRes.text,
+        '/blog/standar-kerja-ganda-office-google-workspace'
+      );
       assert.ok(
-        blogDetailRes.text.includes('"@type":"BlogPosting"'),
+        blogDetailGraph.some((n) => n['@type'] === 'BlogPosting'),
         'JSON-LD /blog/:slug wajib memuat BlogPosting.'
+      );
+      assert.ok(
+        blogDetailGraph.some((n) => n['@type'] === 'BreadcrumbList' && n.itemListElement?.length === 3),
+        'JSON-LD /blog/:slug wajib memuat BreadcrumbList 3 tingkat (Beranda > Blog > Judul).'
       );
 
       const marketHtmlRes = await anon.request('GET', '/marketplace');
       assert.equal(marketHtmlRes.status, 200);
       assert.equal(marketHtmlRes.reads, '0');
+      assert.equal(marketHtmlRes.writes, '0');
+      const marketGraph = extractJsonLdGraph(marketHtmlRes.text, '/marketplace');
       assert.ok(
-        marketHtmlRes.text.includes('"@type":"ItemList"') &&
+        marketGraph.some((n) => n['@type'] === 'ItemList') &&
           marketHtmlRes.text.includes('"@type":"Product"'),
         'JSON-LD /marketplace wajib memuat ItemList dan Product.'
+      );
+      assert.ok(
+        marketGraph.some((n) => n['@type'] === 'BreadcrumbList' && n.itemListElement?.length >= 2),
+        'JSON-LD /marketplace wajib memuat BreadcrumbList.'
+      );
+
+      const certCheckHtmlRes = await anon.request('GET', '/cek-sertifikat');
+      assert.equal(certCheckHtmlRes.status, 200);
+      assert.equal(certCheckHtmlRes.reads, '0');
+      assert.equal(certCheckHtmlRes.writes, '0');
+      const certCheckGraph = extractJsonLdGraph(certCheckHtmlRes.text, '/cek-sertifikat');
+      assert.ok(
+        certCheckGraph.some((n) => n['@type'] === 'BreadcrumbList' && n.itemListElement?.length >= 2),
+        'JSON-LD /cek-sertifikat wajib memuat BreadcrumbList.'
+      );
+      const howToNode = certCheckGraph.find((n) => n['@type'] === 'HowTo');
+      assert.ok(howToNode, 'JSON-LD /cek-sertifikat wajib memuat skema HowTo.');
+      assert.equal(
+        Array.isArray(howToNode.step) ? howToNode.step.length : 0,
+        3,
+        'Skema HowTo di /cek-sertifikat wajib memiliki 3 langkah verifikasi.'
       );
 
       // 5) Rute privat wajib X-Robots-Tag: noindex, nofollow, noarchive (0 Read D1)
@@ -1419,7 +1513,7 @@ async function runSuite() {
         `/robots.txt: 200 OK (Googlebot, OAI-SearchBot, PerplexityBot, ClaudeBot, Disallow /portal/)`,
         `/sitemap.xml: 200 OK | application/xml | X-D1-Reads: ${sitemapRes.reads}`,
         `/llms.txt: 200 OK | text/markdown | promo & harga dinamis tampil | X-D1-Reads: ${llmsRes.reads}`,
-        `HTML Edge Middleware: JSON-LD (Org, Course+Offer 450000, FAQPage, BlogPosting, ItemList/Product), og:image 1200x630, <noscript> AEO`,
+        `HTML Edge Middleware: JSON-LD (Org+foundingDate/geo/areaServed/knowsAbout, BreadcrumbList 6/6 sub-rute, HowTo 3 langkah /cek-sertifikat, Course+Offer 450000, FAQPage, BlogPosting, ItemList/Product), og:image 1200x630, <noscript> AEO`,
         `Rute Privat (/portal/admin, /login): X-Robots-Tag: ${portalAdminRes.headers.get('x-robots-tag')}`,
       ]);
     } finally {

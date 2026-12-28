@@ -6,8 +6,8 @@
  *   (`/login`, `/portal`, `/portal/*`, `/pantau-progres`).
  * - Terapkan `HTMLRewriter` pada permintaan GET HTML rute publik untuk menyuntikkan:
  *   1. Metadata dinamis per rute (`<title>`, description, canonical, Open Graph, Twitter Card).
- *   2. JSON-LD Schema Markup (`EducationalOrganization`/`LocalBusiness`, `Course`, `FAQPage`,
- *      `BlogPosting`, `ItemList`/`Product`).
+ *   2. JSON-LD Schema Markup (`EducationalOrganization`/`LocalBusiness`, `BreadcrumbList`,
+ *      `Course`, `FAQPage`, `HowTo`, `BlogPosting`, `ItemList`/`Product`).
  *   3. Semantic HTML `<noscript>` fallback di dalam `#root` untuk AI crawlers non-JS.
  * - Dijamin 0 Read D1 & 0 Write D1 (murni membaca Edge Cache `public:contents_v1`).
  */

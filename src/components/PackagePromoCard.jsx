@@ -27,7 +27,12 @@ function getTeaserTrackLabel(trackCode) {
  * - `variant="detail"`: rincian penuh untuk /perkantoran-bisnis dan /robotika.
  * - `variant="teaser"`: kartu highlight ringkas untuk Beranda dengan CTA ganda.
  */
-export default function PackagePromoCard({ pkg, variant = 'detail', headingLevel = 'h3' }) {
+export default function PackagePromoCard({
+  pkg,
+  variant = 'detail',
+  headingLevel = 'h3',
+  priority = false,
+}) {
   if (!pkg) return null;
 
   const isPromo = pkg.content_type === 'promo';
@@ -53,6 +58,7 @@ export default function PackagePromoCard({ pkg, variant = 'detail', headingLevel
                 alt={imageAlt}
                 ratio="16:9"
                 contentType={isPromo ? 'promo' : 'paket_harga'}
+                priority={priority}
                 className="border-b border-warm-border"
               />
               <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
@@ -178,6 +184,7 @@ export default function PackagePromoCard({ pkg, variant = 'detail', headingLevel
             alt={imageAlt}
             ratio="16:9"
             contentType={isPromo ? 'promo' : 'paket_harga'}
+            priority={priority}
             className={`rounded-xl border mb-4 ${
               isPromo ? 'border-cta-honey/40' : 'border-warm-border'
             }`}

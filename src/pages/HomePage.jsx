@@ -5,7 +5,7 @@ import FaqSection from '../components/FaqSection';
 import ResponsiveImage from '../components/ResponsiveImage';
 import PackageBodyText from '../components/PackageBodyText';
 import ActivePackagesSection from '../components/ActivePackagesSection';
-import { PRIORITY_1A, PRIORITY_1B, ROBOTICS_TIERS, waUrl } from '../data/siteContent';
+import { PRIORITY_1A, PRIORITY_1B, ROBOTICS_TIERS, SITE, waUrl } from '../data/siteContent';
 import {
   getActivePromos,
   getHomeTeaserPackages,
@@ -169,12 +169,55 @@ export default function HomePage() {
           headingLevel="h3"
           heading="Pilihan Paket & Promo Program Aktif"
           packages={homeTeaserPackages}
+          prioritizeFirstImage={!activePromo || !isSafeImageUrl(activePromo.image_url)}
           className="mt-10 pt-8 border-t border-warm-border"
         />
       </section>
 
       {/* Layar 3: Blok Kepercayaan */}
       <TrustStrip />
+
+      {/* Profil Identitas Lembaga & Verifikasi Sertifikat (Sinyal E-E-A-T) */}
+      <section
+        aria-label="Profil lembaga dan verifikasi sertifikat"
+        className="bg-white border-b border-warm-border py-10 sm:py-14"
+      >
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
+          <div className="bg-warm-canvas border border-warm-border rounded-2xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="max-w-3xl space-y-2">
+              <div className="inline-flex items-center gap-2 bg-navy-soft text-navy-primary text-xs font-semibold px-3 py-1 rounded-full">
+                Identitas Resmi • Berdiri Sejak 2007
+              </div>
+              <h2 className="font-display font-bold text-navy-primary text-xl sm:text-2xl">
+                {SITE.legalName} — Lembaga Pelatihan Terpercaya di Ngawi
+              </h2>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Beroperasi sejak <strong>2007</strong> di{' '}
+                <strong>{SITE.address}</strong> ({SITE.landmark}), melayani peserta dari
+                Kabupaten Ngawi, Magetan, Madiun, dan Sragen. Setiap sertifikat kelulusan
+                dilengkapi nomor registrasi resmi yang dapat diverifikasi HRD dan instansi
+                secara transparan.
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0">
+              <Link
+                to="/cek-sertifikat"
+                className="inline-flex items-center justify-center bg-navy-primary hover:bg-navy-dark text-white font-semibold text-sm px-5 py-3 rounded-xl transition text-center"
+              >
+                Cek Keaslian Sertifikat Online
+              </Link>
+              <a
+                href={SITE.links.maps}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center border border-warm-border bg-white hover:bg-warm-alt text-navy-primary font-semibold text-sm px-5 py-3 rounded-xl transition text-center"
+              >
+                Lihat Lokasi di Google Maps
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* Layar 4: FAQ */}
       <FaqSection />

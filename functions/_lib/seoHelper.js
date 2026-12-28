@@ -372,6 +372,7 @@ function buildOrganizationSchema(googleReviewsUrl) {
     name: 'LPK Libra Computer Ngawi',
     alternateName: SITE.brandName,
     url: SITE_ORIGIN,
+    foundingDate: '2007',
     telephone: '+62-856-3493-093',
     address: {
       '@type': 'PostalAddress',
@@ -380,11 +381,72 @@ function buildOrganizationSchema(googleReviewsUrl) {
       addressRegion: 'Jawa Timur',
       addressCountry: 'ID',
     },
-    areaServed: {
-      '@type': 'AdministrativeArea',
-      name: 'Kabupaten Ngawi, Jawa Timur',
+    geo: {
+      '@type': 'GeoCoordinates',
+      latitude: -7.4034,
+      longitude: 111.4461,
     },
+    areaServed: [
+      { '@type': 'AdministrativeArea', name: 'Kabupaten Ngawi' },
+      { '@type': 'AdministrativeArea', name: 'Magetan' },
+      { '@type': 'AdministrativeArea', name: 'Madiun' },
+      { '@type': 'AdministrativeArea', name: 'Sragen' },
+    ],
+    knowsAbout: [
+      'Microsoft Office',
+      'Google Workspace',
+      'Sistem ERP & Koperasi',
+      'Robotika Edukasi',
+      'Otomasi & Rancang Bangun',
+    ],
     sameAs,
+  };
+}
+
+function buildBreadcrumbSchema(items, id) {
+  return {
+    '@type': 'BreadcrumbList',
+    '@id': id,
+    itemListElement: items.map((entry, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: entry.name,
+      item: entry.item,
+    })),
+  };
+}
+
+function buildCertificateHowToSchema() {
+  return {
+    '@type': 'HowTo',
+    '@id': `${SITE_ORIGIN}/cek-sertifikat#howto`,
+    name: 'Cara Cek Keaslian Sertifikat LPK Libra Computer Ngawi Secara Online',
+    description:
+      'Panduan 3 langkah untuk mengecek keaslian sertifikat resmi LPK Libra Computer Ngawi secara online menggunakan Nomor Sertifikat.',
+    totalTime: 'PT1M',
+    step: [
+      {
+        '@type': 'HowToStep',
+        position: 1,
+        name: 'Buka Halaman Cek Sertifikat Online',
+        text: 'Kunjungi halaman verifikasi resmi di https://lpklibra.com/cek-sertifikat melalui browser HP atau komputer, atau pindai QR code yang tertera pada lembar sertifikat.',
+        url: `${SITE_ORIGIN}/cek-sertifikat`,
+      },
+      {
+        '@type': 'HowToStep',
+        position: 2,
+        name: 'Masukkan Nomor Sertifikat Resmi',
+        text: 'Ketik Nomor Sertifikat resmi yang tercetak pada sertifikat LPK Libra Computer (contoh: LBR-2026-0001) pada kolom input Nomor Sertifikat.',
+        url: `${SITE_ORIGIN}/cek-sertifikat`,
+      },
+      {
+        '@type': 'HowToStep',
+        position: 3,
+        name: 'Klik Cek Keaslian & Lihat Hasil Verifikasi',
+        text: 'Tekan tombol Cek Keaslian Sertifikat untuk menampilkan status validitas, nama lulusan, tanggal terbit, program pelatihan, dan rincian modul kompetensi.',
+        url: `${SITE_ORIGIN}/cek-sertifikat`,
+      },
+    ],
   };
 }
 
@@ -578,6 +640,15 @@ export function buildRouteSeoPayload(pathname, snapshot) {
         .map((p) => `<p>${escapeHtml(p)}</p>`)
         .join('');
 
+      const breadcrumbSchema = buildBreadcrumbSchema(
+        [
+          { name: 'Beranda', item: `${SITE_ORIGIN}/` },
+          { name: 'Blog', item: `${SITE_ORIGIN}/blog` },
+          { name: post.title, item: canonical },
+        ],
+        `${canonical}#breadcrumb`
+      );
+
       return {
         title,
         description,
@@ -586,7 +657,7 @@ export function buildRouteSeoPayload(pathname, snapshot) {
         ogImage,
         jsonLd: {
           '@context': 'https://schema.org',
-          '@graph': [orgSchema, blogPosting],
+          '@graph': [orgSchema, breadcrumbSchema, blogPosting],
         },
         noscriptHtml:
           `<main>` +
@@ -600,6 +671,15 @@ export function buildRouteSeoPayload(pathname, snapshot) {
       };
     }
 
+    const fallbackBreadcrumb = buildBreadcrumbSchema(
+      [
+        { name: 'Beranda', item: `${SITE_ORIGIN}/` },
+        { name: 'Blog', item: `${SITE_ORIGIN}/blog` },
+        { name: 'Artikel Blog', item: canonical },
+      ],
+      `${canonical}#breadcrumb`
+    );
+
     return {
       title: 'Artikel Blog — LPK Libra Ngawi',
       description: 'Artikel panduan Microsoft Office, Google Workspace, ERP/Koperasi, dan Robotika dari LPK Libra Ngawi.',
@@ -608,7 +688,7 @@ export function buildRouteSeoPayload(pathname, snapshot) {
       ogImage: buildOgImageUrl(firstPromoImage),
       jsonLd: {
         '@context': 'https://schema.org',
-        '@graph': [orgSchema],
+        '@graph': [orgSchema, fallbackBreadcrumb],
       },
       noscriptHtml:
         `<main>` +
@@ -647,6 +727,14 @@ export function buildRouteSeoPayload(pathname, snapshot) {
       courseWorkload: 'P2W',
     });
 
+    const breadcrumbSchema = buildBreadcrumbSchema(
+      [
+        { name: 'Beranda', item: `${SITE_ORIGIN}/` },
+        { name: 'Perkantoran & Bisnis', item: canonical },
+      ],
+      `${canonical}#breadcrumb`
+    );
+
     return {
       title,
       description,
@@ -655,7 +743,7 @@ export function buildRouteSeoPayload(pathname, snapshot) {
       ogImage,
       jsonLd: {
         '@context': 'https://schema.org',
-        '@graph': [orgSchema, courseOffice, courseBusiness],
+        '@graph': [orgSchema, breadcrumbSchema, courseOffice, courseBusiness],
       },
       noscriptHtml:
         `<main>` +
@@ -690,6 +778,14 @@ export function buildRouteSeoPayload(pathname, snapshot) {
       courseWorkload: 'P1M',
     });
 
+    const breadcrumbSchema = buildBreadcrumbSchema(
+      [
+        { name: 'Beranda', item: `${SITE_ORIGIN}/` },
+        { name: 'Robotika', item: canonical },
+      ],
+      `${canonical}#breadcrumb`
+    );
+
     return {
       title,
       description,
@@ -698,7 +794,7 @@ export function buildRouteSeoPayload(pathname, snapshot) {
       ogImage,
       jsonLd: {
         '@context': 'https://schema.org',
-        '@graph': [orgSchema, courseRobotics],
+        '@graph': [orgSchema, breadcrumbSchema, courseRobotics],
       },
       noscriptHtml:
         `<main>` +
@@ -723,6 +819,14 @@ export function buildRouteSeoPayload(pathname, snapshot) {
       data.blogs.find((b) => isSafeImageUrl(b.image_url))?.image_url || firstPromoImage;
     const ogImage = buildOgImageUrl(blogImage);
 
+    const breadcrumbSchema = buildBreadcrumbSchema(
+      [
+        { name: 'Beranda', item: `${SITE_ORIGIN}/` },
+        { name: 'Blog', item: canonical },
+      ],
+      `${canonical}#breadcrumb`
+    );
+
     return {
       title,
       description,
@@ -731,7 +835,7 @@ export function buildRouteSeoPayload(pathname, snapshot) {
       ogImage,
       jsonLd: {
         '@context': 'https://schema.org',
-        '@graph': [orgSchema],
+        '@graph': [orgSchema, breadcrumbSchema],
       },
       noscriptHtml:
         `<main>` +
@@ -795,6 +899,14 @@ export function buildRouteSeoPayload(pathname, snapshot) {
       }),
     };
 
+    const breadcrumbSchema = buildBreadcrumbSchema(
+      [
+        { name: 'Beranda', item: `${SITE_ORIGIN}/` },
+        { name: 'Kreasi Alumni & Kit Robotika', item: canonical },
+      ],
+      `${canonical}#breadcrumb`
+    );
+
     return {
       title,
       description,
@@ -803,7 +915,7 @@ export function buildRouteSeoPayload(pathname, snapshot) {
       ogImage,
       jsonLd: {
         '@context': 'https://schema.org',
-        '@graph': [orgSchema, itemListSchema],
+        '@graph': [orgSchema, breadcrumbSchema, itemListSchema],
       },
       noscriptHtml:
         `<main>` +
@@ -826,6 +938,15 @@ export function buildRouteSeoPayload(pathname, snapshot) {
     const title = 'Cek Keaslian Sertifikat Online — LPK Libra Ngawi';
     const description =
       'Verifikasi keaslian sertifikat pelatihan komputer, aplikasi bisnis, dan robotika LPK Libra Computer Ngawi secara online untuk HRD perusahaan dan instansi.';
+    const breadcrumbSchema = buildBreadcrumbSchema(
+      [
+        { name: 'Beranda', item: `${SITE_ORIGIN}/` },
+        { name: 'Cek Keaslian Sertifikat', item: canonical },
+      ],
+      `${canonical}#breadcrumb`
+    );
+    const howToSchema = buildCertificateHowToSchema();
+
     return {
       title,
       description,
@@ -834,12 +955,17 @@ export function buildRouteSeoPayload(pathname, snapshot) {
       ogImage: buildOgImageUrl(firstPromoImage),
       jsonLd: {
         '@context': 'https://schema.org',
-        '@graph': [orgSchema],
+        '@graph': [orgSchema, breadcrumbSchema, howToSchema],
       },
       noscriptHtml:
         `<main>` +
         `<h1>Cek Keaslian Sertifikat Online LPK Libra Ngawi</h1>` +
         `<p>${escapeHtml(description)}</p>` +
+        `<section><h2>Cara Cek Keaslian Sertifikat dalam 3 Langkah</h2><ol>` +
+        `<li>Buka halaman resmi <a href="/cek-sertifikat">lpklibra.com/cek-sertifikat</a> atau pindai QR code pada lembar sertifikat.</li>` +
+        `<li>Masukkan Nomor Sertifikat resmi yang tertera pada dokumen sertifikat (contoh: LBR-2026-0001).</li>` +
+        `<li>Klik tombol Cek Keaslian Sertifikat untuk melihat nama lulusan, program pelatihan, tanggal terbit, dan rincian modul kompetensi.</li>` +
+        `</ol></section>` +
         `<p>Aktifkan JavaScript untuk memeriksa nomor sertifikat secara langsung atau hubungi admin WhatsApp ${escapeHtml(SITE.whatsappDisplay)} untuk verifikasi manual.</p>` +
         buildCommonFooterNoscript() +
         `</main>`,
