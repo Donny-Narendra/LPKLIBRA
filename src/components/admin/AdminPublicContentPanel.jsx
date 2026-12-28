@@ -8,6 +8,7 @@ import {
 import { GOOGLE_REVIEWS_URL } from '../../data/siteContent';
 import { resolveImagePreset } from '../../lib/cloudinaryImage';
 import ResponsiveImage from '../ResponsiveImage';
+import MarkdownRenderer from '../MarkdownRenderer';
 
 const PAGE_LIMIT = 20;
 const ALLOWED_IMAGE_MIME_TYPES = new Set([
@@ -408,6 +409,7 @@ export default function AdminPublicContentPanel({
 
   const [editingItem, setEditingItem] = useState(null);
   const [form, setForm] = useState(DEFAULT_FORM);
+  const [bodyTab, setBodyTab] = useState('edit');
   const [saving, setSaving] = useState(false);
   const [formNotice, setFormNotice] = useState(null);
   const [rowBusyId, setRowBusyId] = useState('');
@@ -693,6 +695,7 @@ export default function AdminPublicContentPanel({
   function resetForm() {
     setEditingItem(null);
     setForm(DEFAULT_FORM);
+    setBodyTab('edit');
     setUploadNotice(null);
     setUploadProgress(0);
     setUploadedMeta(null);
@@ -701,6 +704,7 @@ export default function AdminPublicContentPanel({
 
   function handleStartEdit(item) {
     setEditingItem(item);
+    setBodyTab('edit');
     setForm({
       content_type: item.content_type || 'blog',
       track_code: item.track_code || '',
@@ -1615,21 +1619,80 @@ export default function AdminPublicContentPanel({
             </div>
 
             <div className="sm:col-span-2 lg:col-span-3">
-              <label
-                htmlFor="content-body"
-                className="block text-xs font-semibold text-navy-primary mb-1"
-              >
-                {fieldGuide.bodyLabel}
-              </label>
-              <textarea
-                id="content-body"
-                rows={5}
-                maxLength={50000}
-                value={form.body}
-                onChange={(e) => setForm((p) => ({ ...p, body: e.target.value }))}
-                placeholder={fieldGuide.bodyPlaceholder}
-                className="w-full rounded-xl border border-warm-border bg-warm-canvas px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-primary"
-              />
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <label
+                  htmlFor="content-body"
+                  className="block text-xs font-semibold text-navy-primary"
+                >
+                  {fieldGuide.bodyLabel}
+                </label>
+                <div
+                  role="tablist"
+                  aria-label="Mode editor konten"
+                  className="inline-flex rounded-lg border border-warm-border bg-warm-canvas p-0.5 text-xs"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={bodyTab === 'edit'}
+                    onClick={() => setBodyTab('edit')}
+                    className={`px-2.5 py-1 rounded-md font-semibold transition ${
+                      bodyTab === 'edit'
+                        ? 'bg-navy-primary text-white shadow-sm'
+                        : 'text-slate-600 hover:text-navy-primary'
+                    }`}
+                  >
+                    Edit (Markdown)
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={bodyTab === 'preview'}
+                    onClick={() => setBodyTab('preview')}
+                    className={`px-2.5 py-1 rounded-md font-semibold transition ${
+                      bodyTab === 'preview'
+                        ? 'bg-navy-primary text-white shadow-sm'
+                        : 'text-slate-600 hover:text-navy-primary'
+                    }`}
+                  >
+                    Pratinjau
+                  </button>
+                </div>
+              </div>
+
+              <p className="text-[11px] text-slate-500 mb-2">
+                Sintaks Markdown:{' '}
+                <code className="font-mono bg-warm-alt px-1 rounded text-navy-primary">## Sub-judul</code>,{' '}
+                <code className="font-mono bg-warm-alt px-1 rounded text-navy-primary">**tebal**</code>,{' '}
+                <code className="font-mono bg-warm-alt px-1 rounded text-navy-primary">- poin</code>,{' '}
+                <code className="font-mono bg-warm-alt px-1 rounded text-navy-primary">1. urutan</code>{' '}
+                (pratinjau lokal di browser, 0 API call).
+              </p>
+
+              {bodyTab === 'edit' ? (
+                <textarea
+                  id="content-body"
+                  rows={6}
+                  maxLength={50000}
+                  value={form.body}
+                  onChange={(e) => setForm((p) => ({ ...p, body: e.target.value }))}
+                  placeholder={fieldGuide.bodyPlaceholder}
+                  className="w-full rounded-xl border border-warm-border bg-warm-canvas px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-primary"
+                />
+              ) : (
+                <div
+                  aria-label="Pratinjau Markdown"
+                  className="w-full rounded-xl border border-warm-border bg-white px-4 py-4 min-h-[164px] text-sm"
+                >
+                  {form.body.trim() ? (
+                    <MarkdownRenderer content={form.body} />
+                  ) : (
+                    <p className="text-xs text-slate-400 italic">
+                      Belum ada isi konten untuk dipratinjau. Tulis teks Markdown pada tab Edit (Markdown).
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 

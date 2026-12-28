@@ -4,11 +4,12 @@ import { BLOG_CLUSTERS, BLOG_POSTS } from '../data/blogPosts';
 import { waUrl } from '../data/siteContent';
 import {
   isSafeImageUrl,
-  splitParagraphs,
   trackToWaIntent,
   usePublicContent,
 } from '../lib/publicContent';
 import ResponsiveImage from '../components/ResponsiveImage';
+import MarkdownRenderer from '../components/MarkdownRenderer';
+import { stripMarkdown } from '../lib/markdownText';
 import { useSeoHead } from '../lib/seoHead';
 
 function formatBlogDate(value) {
@@ -38,9 +39,17 @@ function ctaLabelForTrack(trackCode) {
   }
 }
 
+function buildExcerpt(summary, body, maxLen = 220) {
+  const cleanSummary = stripMarkdown(summary || '');
+  if (cleanSummary) return cleanSummary;
+  const cleanBody = stripMarkdown(body || '');
+  if (cleanBody.length <= maxLen) return cleanBody;
+  return `${cleanBody.slice(0, maxLen - 1).trimEnd()}…`;
+}
+
 function mapPublishedBlogPost(row) {
-  const paragraphs = splitParagraphs(row.body);
-  const wordSource = (row.body || '').trim() || (row.summary || '').trim();
+  const rawBody = (row.body || '').trim();
+  const wordSource = stripMarkdown(rawBody) || stripMarkdown(row.summary || '');
   const words = wordSource ? wordSource.split(/\s+/).filter(Boolean).length : 0;
   const readTime = `${Math.max(1, Math.ceil(words / 180))} menit baca`;
 
@@ -52,8 +61,8 @@ function mapPublishedBlogPost(row) {
     date: formatBlogDate(row.updated_at),
     readTime,
     title: row.title,
-    excerpt: row.summary || paragraphs[0] || '',
-    content: paragraphs.length > 0 ? paragraphs : row.summary ? [row.summary] : [],
+    excerpt: buildExcerpt(row.summary, rawBody),
+    body: rawBody || (row.summary || '').trim(),
     imageUrl: isSafeImageUrl(row.image_url) ? row.image_url : '',
     waIntent: trackToWaIntent(row.track_code),
     ctaLabel: ctaLabelForTrack(row.track_code),
@@ -110,6 +119,10 @@ export default function BlogPage() {
     return BLOG_POSTS.map((post) => ({
       ...post,
       slug: post.slug || post.id,
+      excerpt: stripMarkdown(post.excerpt || ''),
+      body: Array.isArray(post.content)
+        ? post.content.join('\n\n')
+        : post.body || '',
       trackCode:
         post.cluster === 'STEM & Robotika'
           ? 'robotika'
@@ -230,11 +243,10 @@ export default function BlogPage() {
               </p>
             )}
 
-            <div className="space-y-4 text-sm sm:text-base text-slate-700 leading-relaxed">
-              {activePost.content.map((para, idx) => (
-                <p key={idx}>{para}</p>
-              ))}
-            </div>
+            <MarkdownRenderer
+              content={activePost.body}
+              className="text-sm sm:text-base"
+            />
 
             <div className="mt-8 pt-6 border-t border-warm-border flex flex-wrap items-center gap-3">
               <a
@@ -441,10 +453,11 @@ export default function BlogPage() {
                   </p>
 
                   {isExpanded && (
-                    <div className="border-t border-warm-border pt-4 mt-4 space-y-3 text-sm sm:text-base text-slate-700 leading-relaxed">
-                      {post.content.map((para, idx) => (
-                        <p key={idx}>{para}</p>
-                      ))}
+                    <div className="border-t border-warm-border pt-4 mt-4 space-y-3">
+                      <MarkdownRenderer
+                        content={post.body}
+                        className="text-sm sm:text-base"
+                      />
                       <div className="pt-2">
                         <a
                           href={waUrl(post.waIntent)}

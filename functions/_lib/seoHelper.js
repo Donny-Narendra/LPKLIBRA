@@ -23,6 +23,11 @@ import {
   formatPackagePriceLabel,
   parsePackageBodyBlocks,
 } from '../../src/lib/packageFormat.js';
+import {
+  parseInlineTokens,
+  parseMarkdownBlocks,
+  stripMarkdown,
+} from '../../src/lib/markdownText.js';
 
 export const SITE_ORIGIN = 'https://lpklibra.com';
 const PUBLISH_CACHE_NAMESPACE = 'public';
@@ -250,9 +255,88 @@ function splitParagraphs(text) {
 }
 
 function truncateText(text, maxLen = 160) {
-  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  const clean = stripMarkdown(String(text || '')).replace(/\s+/g, ' ').trim();
   if (clean.length <= maxLen) return clean;
   return `${clean.slice(0, Math.max(0, maxLen - 1)).trimEnd()}…`;
+}
+
+function renderInlineTokensToSafeHtml(tokens) {
+  return tokens
+    .map((token) => {
+      switch (token.type) {
+        case 'strong':
+          return `<strong>${renderInlineTokensToSafeHtml(token.children)}</strong>`;
+        case 'em':
+          return `<em>${renderInlineTokensToSafeHtml(token.children)}</em>`;
+        case 'code':
+          return `<code>${escapeHtml(token.value)}</code>`;
+        case 'link': {
+          const safeHref = escapeHtml(token.href);
+          const safeLabel = escapeHtml(token.label);
+          return token.external
+            ? `<a href="${safeHref}" target="_blank" rel="noopener noreferrer">${safeLabel}</a>`
+            : `<a href="${safeHref}">${safeLabel}</a>`;
+        }
+        case 'text':
+        default:
+          return escapeHtml(token.value);
+      }
+    })
+    .join('');
+}
+
+/**
+ * Mengonversi konten Markdown menjadi struktur HTML semantik aman untuk <noscript> SEO crawler.
+ * Seluruh teks di-escape penuh dengan escapeHtml sebelum dibungkus tag HTML.
+ */
+export function renderMarkdownToSafeHtml(rawText) {
+  const blocks = parseMarkdownBlocks(rawText);
+  if (blocks.length === 0) return '';
+
+  return blocks
+    .map((block) => {
+      if (block.type === 'heading') {
+        const tag = block.level === 2 ? 'h2' : block.level === 3 ? 'h3' : 'h4';
+        return `<${tag}>${renderInlineTokensToSafeHtml(parseInlineTokens(block.text))}</${tag}>`;
+      }
+      if (block.type === 'ul') {
+        const items = block.items
+          .map((item) => `<li>${renderInlineTokensToSafeHtml(parseInlineTokens(item))}</li>`)
+          .join('');
+        return `<ul>${items}</ul>`;
+      }
+      if (block.type === 'ol') {
+        const items = block.items
+          .map((item) => `<li>${renderInlineTokensToSafeHtml(parseInlineTokens(item))}</li>`)
+          .join('');
+        return `<ol>${items}</ol>`;
+      }
+      if (block.type === 'blockquote') {
+        const lines = block.lines
+          .map((line) => `<p>${renderInlineTokensToSafeHtml(parseInlineTokens(line))}</p>`)
+          .join('');
+        return `<blockquote>${lines}</blockquote>`;
+      }
+      if (block.type === 'table') {
+        const headCells = block.headers
+          .map((cell) => `<th>${renderInlineTokensToSafeHtml(parseInlineTokens(cell))}</th>`)
+          .join('');
+        const bodyRows = block.rows
+          .map(
+            (row) =>
+              `<tr>${row
+                .map((cell) => `<td>${renderInlineTokensToSafeHtml(parseInlineTokens(cell))}</td>`)
+                .join('')}</tr>`
+          )
+          .join('');
+        return `<table><thead><tr>${headCells}</tr></thead><tbody>${bodyRows}</tbody></table>`;
+      }
+      if (block.type === 'hr') {
+        return '<hr />';
+      }
+      return `<p>${renderInlineTokensToSafeHtml(parseInlineTokens(block.text))}</p>`;
+    })
+    .join('');
 }
 
 export function normalizePublicPath(pathname) {
@@ -283,11 +367,14 @@ export function resolveEffectivePublicData(snapshot) {
     ? toArray(items.blog)
         .filter(isPublishedItem)
         .map((row) => {
-          const paragraphs = splitParagraphs(row.body);
+          const rawBody = String(row.body || '').trim();
+          const paragraphs = splitParagraphs(rawBody);
+          const cleanSummary = stripMarkdown(row.summary || paragraphs[0] || '');
           return {
             slug: String(row.slug || '').trim(),
             title: String(row.title || '').trim(),
-            summary: String(row.summary || paragraphs[0] || '').trim(),
+            summary: cleanSummary,
+            body: rawBody || String(row.summary || '').trim(),
             paragraphs: paragraphs.length > 0 ? paragraphs : row.summary ? [row.summary] : [],
             image_url: isSafeImageUrl(row.image_url) ? row.image_url.trim() : '',
             track_code: row.track_code || 'perkantoran',
@@ -298,7 +385,8 @@ export function resolveEffectivePublicData(snapshot) {
     : BLOG_POSTS.map((post) => ({
         slug: post.id,
         title: post.title,
-        summary: post.excerpt,
+        summary: stripMarkdown(post.excerpt || ''),
+        body: Array.isArray(post.content) ? post.content.join('\n\n') : '',
         paragraphs: post.content,
         image_url: '',
         track_code: post.cluster === 'STEM & Robotika' ? 'robotika' : 'perkantoran',
@@ -313,7 +401,7 @@ export function resolveEffectivePublicData(snapshot) {
             slug: String(row.slug || row.id || '').trim(),
             category: 'Kreasi Alumni',
             title: String(row.title || '').trim(),
-            summary: String(row.summary || splitParagraphs(row.body)[0] || '').trim(),
+            summary: stripMarkdown(row.summary || splitParagraphs(row.body)[0] || ''),
             image_url: isSafeImageUrl(row.image_url) ? row.image_url.trim() : '',
             updated_at: row.updated_at || null,
           })),
@@ -323,7 +411,7 @@ export function resolveEffectivePublicData(snapshot) {
             slug: String(row.slug || row.id || '').trim(),
             category: 'Kit Robotika',
             title: String(row.title || '').trim(),
-            summary: String(row.summary || splitParagraphs(row.body)[0] || '').trim(),
+            summary: stripMarkdown(row.summary || splitParagraphs(row.body)[0] || ''),
             image_url: isSafeImageUrl(row.image_url) ? row.image_url.trim() : '',
             updated_at: row.updated_at || null,
           })),
@@ -332,7 +420,7 @@ export function resolveEffectivePublicData(snapshot) {
         slug: item.id,
         category: item.categoryLabel,
         title: item.title,
-        summary: item.summary,
+        summary: stripMarkdown(item.summary || ''),
         image_url: '',
         updated_at: null,
       }));
@@ -636,9 +724,7 @@ export function buildRouteSeoPayload(pathname, snapshot) {
         blogPosting.image = ogImage;
       }
 
-      const paragraphsHtml = post.paragraphs
-        .map((p) => `<p>${escapeHtml(p)}</p>`)
-        .join('');
+      const bodyHtml = renderMarkdownToSafeHtml(post.body || post.paragraphs);
 
       const breadcrumbSchema = buildBreadcrumbSchema(
         [
@@ -664,7 +750,7 @@ export function buildRouteSeoPayload(pathname, snapshot) {
           `<article>` +
           `<h1>${escapeHtml(post.title)}</h1>` +
           (post.summary ? `<p><strong>${escapeHtml(post.summary)}</strong></p>` : '') +
-          paragraphsHtml +
+          bodyHtml +
           `</article>` +
           buildCommonFooterNoscript() +
           `</main>`,

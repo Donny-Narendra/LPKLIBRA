@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ROBOTICS_TIERS, waUrl } from '../data/siteContent';
 import { MARKETPLACE_ITEMS } from '../data/marketplaceItems';
@@ -10,6 +10,8 @@ import {
 } from '../lib/publicContent';
 import ResponsiveImage from '../components/ResponsiveImage';
 import ActivePackagesSection from '../components/ActivePackagesSection';
+import MarkdownRenderer from '../components/MarkdownRenderer';
+import { stripMarkdown } from '../lib/markdownText';
 import { useSeoHead } from '../lib/seoHead';
 
 export default function RoboticsPage() {
@@ -20,6 +22,7 @@ export default function RoboticsPage() {
     path: '/robotika',
   });
   const { published, items } = usePublicContent();
+  const [expandedCaseMap, setExpandedCaseMap] = useState({});
 
   const roboticsPackages = useMemo(
     () => getRoboticsPackagesAndPromos(items),
@@ -35,13 +38,19 @@ export default function RoboticsPage() {
   );
 
   const customCases = useMemo(() => {
-    const publishedCases = items.custom_project.map((row) => ({
-      id: `cms-${row.id}`,
-      slug: row.slug || '',
-      title: row.title,
-      desc: row.summary || splitParagraphs(row.body)[0] || '',
-      imageUrl: isSafeImageUrl(row.image_url) ? row.image_url : '',
-    }));
+    const publishedCases = items.custom_project.map((row) => {
+      const rawBody = (row.body || '').trim();
+      const cleanSummary = stripMarkdown(row.summary || '');
+      return {
+        id: `cms-${row.id}`,
+        slug: row.slug || '',
+        title: row.title,
+        summary: cleanSummary,
+        body: rawBody,
+        desc: cleanSummary || stripMarkdown(splitParagraphs(rawBody)[0] || ''),
+        imageUrl: isSafeImageUrl(row.image_url) ? row.image_url : '',
+      };
+    });
 
     const seenTitles = new Set();
     const merged = [];
@@ -73,7 +82,7 @@ export default function RoboticsPage() {
           slug: row.slug || '',
           categoryLabel: 'Kit Robotika',
           title: row.title,
-          summary: row.summary || splitParagraphs(row.body)[0] || '',
+          summary: stripMarkdown(row.summary || splitParagraphs(row.body)[0] || ''),
           imageUrl: isSafeImageUrl(row.image_url) ? row.image_url : '',
           ctaLabel: 'Pesan Kit via WhatsApp',
         }))
@@ -150,8 +159,9 @@ export default function RoboticsPage() {
               </h2>
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {partnerSchools.map((partner) => {
-                  const outcome =
-                    partner.summary || splitParagraphs(partner.body)[0] || '';
+                  const outcome = stripMarkdown(
+                    partner.summary || splitParagraphs(partner.body)[0] || ''
+                  );
                   return (
                     <div
                       key={partner.id}
@@ -199,26 +209,70 @@ export default function RoboticsPage() {
           </div>
 
           <div className="grid md:grid-cols-2 gap-6 mb-8">
-            {customCases.map((item) => (
-              <div
-                key={item.id || item.title}
-                id={item.slug || undefined}
-                className="bg-warm-canvas border border-warm-border rounded-2xl p-6 scroll-mt-24"
-              >
-                {item.imageUrl && (
-                  <ResponsiveImage
-                    src={item.imageUrl}
-                    alt={`Proyek otomasi custom ${item.title} — LPK Libra Ngawi`}
-                    contentType="custom_project"
-                    className="rounded-xl mb-4 border border-warm-border"
-                  />
-                )}
-                <h3 className="font-display font-bold text-navy-primary text-lg mb-2">
-                  {item.title}
-                </h3>
-                <p className="text-sm text-slate-600 leading-relaxed">{item.desc}</p>
-              </div>
-            ))}
+            {customCases.map((item) => {
+              const caseKey = item.id || item.title;
+              const isExpanded = Boolean(expandedCaseMap[caseKey]);
+              const hasMarkdownBody = Boolean(item.body);
+              return (
+                <div
+                  key={caseKey}
+                  id={item.slug || undefined}
+                  className="bg-warm-canvas border border-warm-border rounded-2xl p-6 scroll-mt-24"
+                >
+                  {item.imageUrl && (
+                    <ResponsiveImage
+                      src={item.imageUrl}
+                      alt={`Proyek otomasi custom ${item.title} — LPK Libra Ngawi`}
+                      contentType="custom_project"
+                      className="rounded-xl mb-4 border border-warm-border"
+                    />
+                  )}
+                  <h3 className="font-display font-bold text-navy-primary text-lg mb-2">
+                    {item.title}
+                  </h3>
+                  {item.summary ? (
+                    <>
+                      <p className="text-sm text-slate-600 leading-relaxed">
+                        {item.summary}
+                      </p>
+                      {hasMarkdownBody && (
+                        <div className="mt-3">
+                          {isExpanded && (
+                            <div className="border-t border-warm-border pt-3 mb-2.5">
+                              <MarkdownRenderer
+                                content={item.body}
+                                compact
+                                className="text-xs sm:text-sm"
+                              />
+                            </div>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedCaseMap((prev) => ({
+                                ...prev,
+                                [caseKey]: !prev[caseKey],
+                              }))
+                            }
+                            className="text-xs sm:text-sm font-semibold text-navy-primary hover:text-cta-terracotta transition"
+                          >
+                            {isExpanded ? 'Tutup Detail ▴' : 'Lihat Detail ▾'}
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  ) : hasMarkdownBody ? (
+                    <MarkdownRenderer
+                      content={item.body}
+                      compact
+                      className="text-sm"
+                    />
+                  ) : (
+                    <p className="text-sm text-slate-600 leading-relaxed">{item.desc}</p>
+                  )}
+                </div>
+              );
+            })}
           </div>
 
           <a

@@ -8,6 +8,8 @@ import {
   usePublicContent,
 } from '../lib/publicContent';
 import ResponsiveImage from '../components/ResponsiveImage';
+import MarkdownRenderer from '../components/MarkdownRenderer';
+import { stripMarkdown } from '../lib/markdownText';
 import { useSeoHead } from '../lib/seoHead';
 
 function trackBadgeForCode(trackCode, isKit) {
@@ -52,7 +54,8 @@ function buildItemWhatsAppUrl(item) {
 
 function mapPublishedMarketplaceItem(row, category) {
   const isKit = category === 'kit-robotika';
-  const paragraphs = splitParagraphs(row.body);
+  const rawBody = (row.body || '').trim();
+  const paragraphs = splitParagraphs(rawBody);
   const trackCode = row.track_code || (isKit ? 'robotika' : 'perkantoran');
 
   return {
@@ -65,8 +68,8 @@ function mapPublishedMarketplaceItem(row, category) {
     trackBadge: trackBadgeForCode(trackCode, isKit),
     title: row.title,
     creator: isKit ? 'Divisi Robotika LPK Libra' : creatorForTrack(trackCode),
-    summary: row.summary || paragraphs[0] || '',
-    details: paragraphs,
+    summary: stripMarkdown(row.summary || paragraphs[0] || ''),
+    body: rawBody,
     imageUrl: isSafeImageUrl(row.image_url) ? row.image_url : '',
     ctaLabel: isKit ? 'Pesan / Tanya Kit (WA)' : 'Tanya Karya & Kelas (WA)',
   };
@@ -90,8 +93,8 @@ function mapStaticFallbackItem(item) {
     trackBadge: trackBadgeForCode(trackCode, isKit),
     title: item.title,
     creator: item.creator,
-    summary: item.summary,
-    details: [],
+    summary: stripMarkdown(item.summary || ''),
+    body: '',
     imageUrl: '',
     ctaLabel: isKit ? 'Pesan / Tanya Kit (WA)' : 'Tanya Karya & Kelas (WA)',
   };
@@ -257,7 +260,7 @@ export default function MarketplacePage() {
             {items.map((item) => {
               const isKit = item.category === 'kit-robotika';
               const isExpanded = Boolean(expandedMap[item.id]);
-              const hasDetails = item.details.length > 0;
+              const hasDetails = Boolean(item.body);
 
               return (
                 <article
@@ -310,10 +313,12 @@ export default function MarketplacePage() {
                   {hasDetails && (
                     <div className="mb-4">
                       {isExpanded && (
-                        <div className="border-t border-warm-border pt-3 mb-3 space-y-2.5 text-xs sm:text-sm text-slate-700 leading-relaxed">
-                          {item.details.map((para, idx) => (
-                            <p key={idx}>{para}</p>
-                          ))}
+                        <div className="border-t border-warm-border pt-3 mb-3">
+                          <MarkdownRenderer
+                            content={item.body}
+                            compact
+                            className="text-xs sm:text-sm"
+                          />
                         </div>
                       )}
                       <button
