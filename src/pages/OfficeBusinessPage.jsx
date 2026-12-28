@@ -1,8 +1,15 @@
 import { PRIORITY_1A, PRIORITY_1B, waUrl } from '../data/siteContent';
 import { getMainPackagesAndPromos, usePublicContent } from '../lib/publicContent';
+import { useSeoHead } from '../lib/seoHead';
 import ActivePackagesSection from '../components/ActivePackagesSection';
 
 export default function OfficeBusinessPage() {
+  useSeoHead({
+    title: 'Kursus Perkantoran Modern & Aplikasi Bisnis (ERP, Toserba, Koperasi) — LPK Libra Ngawi',
+    description:
+      'Pelatihan kilat 2 minggu Microsoft Office, Google Workspace, dan Aplikasi Bisnis (POS Toserba, Pembukuan Koperasi & SHU, ERP) di Ngawi. Maks. 8 peserta, laptop disediakan.',
+    path: '/perkantoran-bisnis',
+  });
   const { items } = usePublicContent();
   const activePackages = getMainPackagesAndPromos(items, { includePromos: true });
   return (

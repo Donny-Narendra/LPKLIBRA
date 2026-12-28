@@ -10,11 +10,15 @@ export default function ActivePackagesSection({
   packages = [],
   heading = 'Pilihan Paket Program Perkantoran & Bisnis',
   variant = 'detail',
+  headingLevel = 'h2',
   className = '',
 }) {
   if (!Array.isArray(packages) || packages.length === 0) {
     return null;
   }
+
+  const SectionHeadingTag = headingLevel === 'h3' ? 'h3' : 'h2';
+  const cardHeadingLevel = headingLevel === 'h3' ? 'h4' : 'h3';
 
   return (
     <section
@@ -26,9 +30,9 @@ export default function ActivePackagesSection({
         <div className="text-xs font-semibold uppercase tracking-wider text-cta-terracotta mb-1.5">
           {eyebrow}
         </div>
-        <h3 className="font-display font-bold text-navy-primary text-xl sm:text-2xl">
+        <SectionHeadingTag className="font-display font-bold text-navy-primary text-xl sm:text-2xl">
           {heading}
-        </h3>
+        </SectionHeadingTag>
       </div>
 
       <div className="grid md:grid-cols-2 gap-5">
@@ -37,6 +41,7 @@ export default function ActivePackagesSection({
             key={`${pkg.content_type || 'paket_harga'}-${pkg.id}`}
             pkg={pkg}
             variant={variant}
+            headingLevel={cardHeadingLevel}
           />
         ))}
       </div>

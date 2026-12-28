@@ -1,0 +1,54 @@
+# robots.txt — LPK Libra Computer Ngawi (https://lpklibra.com)
+# Mengizinkan seluruh mesin pencari dan AI search crawler mengakses halaman publik,
+# sekaligus melarang pengindeksan area portal privat dan endpoint API.
+
+User-agent: *
+Allow: /
+Disallow: /portal/
+Disallow: /login
+Disallow: /pantau-progres
+Disallow: /api/
+
+User-agent: Googlebot
+Allow: /
+Disallow: /portal/
+Disallow: /login
+Disallow: /pantau-progres
+Disallow: /api/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /portal/
+Disallow: /login
+Disallow: /pantau-progres
+Disallow: /api/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /portal/
+Disallow: /login
+Disallow: /pantau-progres
+Disallow: /api/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /portal/
+Disallow: /login
+Disallow: /pantau-progres
+Disallow: /api/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /portal/
+Disallow: /login
+Disallow: /pantau-progres
+Disallow: /api/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /portal/
+Disallow: /login
+Disallow: /pantau-progres
+Disallow: /api/
+
+Sitemap: https://lpklibra.com/sitemap.xml

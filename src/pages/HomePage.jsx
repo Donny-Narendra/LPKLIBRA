@@ -15,8 +15,15 @@ import {
   usePublicContent,
 } from '../lib/publicContent';
 import { formatPackagePriceLabel } from '../lib/packageFormat';
+import { useSeoHead } from '../lib/seoHead';
 
 export default function HomePage() {
+  useSeoHead({
+    title: 'LPK Libra Ngawi — Kursus Perkantoran Modern, Aplikasi Bisnis & Robotika',
+    description:
+      'LPK Libra (Libra Computer Ngawi) — Pelatihan kilat 2 minggu Microsoft Office & Google Workspace, Aplikasi Bisnis (ERP, Toserba & Koperasi), serta Kelas & Ekskul Robotika. Kelas maks. 8 peserta, laptop disediakan, 2.500+ alumni.',
+    path: '/',
+  });
   const { items } = usePublicContent();
   const activePromos = getActivePromos(items);
   const activePromo = activePromos[0] || null;
@@ -43,7 +50,7 @@ export default function HomePage() {
                 <div className="w-full sm:w-44 md:w-52 shrink-0">
                   <ResponsiveImage
                     src={activePromo.image_url}
-                    alt={activePromo.title}
+                    alt={`Poster promo ${activePromo.title} — LPK Libra Ngawi`}
                     ratio="16:9"
                     contentType="promo"
                     variant="banner"
@@ -159,6 +166,7 @@ export default function HomePage() {
         <ActivePackagesSection
           id="paket-harga"
           variant="teaser"
+          headingLevel="h3"
           heading="Pilihan Paket & Promo Program Aktif"
           packages={homeTeaserPackages}
           className="mt-10 pt-8 border-t border-warm-border"

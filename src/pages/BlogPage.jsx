@@ -9,6 +9,7 @@ import {
   usePublicContent,
 } from '../lib/publicContent';
 import ResponsiveImage from '../components/ResponsiveImage';
+import { useSeoHead } from '../lib/seoHead';
 
 function formatBlogDate(value) {
   if (!value) {
@@ -75,11 +76,36 @@ export default function BlogPage() {
     }));
   }, [published, items.blog]);
 
+  const activePost = routeSlug
+    ? allPosts.find((post) => post.slug === routeSlug || post.id === routeSlug)
+    : null;
+
+  useSeoHead(
+    routeSlug
+      ? activePost
+        ? {
+            title: `${activePost.title} — Blog LPK Libra Ngawi`,
+            description:
+              activePost.excerpt ||
+              'Artikel panduan karier, bisnis, dan robotika dari LPK Libra Ngawi.',
+            path: `/blog/${encodeURIComponent(activePost.slug || routeSlug)}`,
+          }
+        : {
+            title: 'Artikel Blog — LPK Libra Ngawi',
+            description:
+              'Artikel panduan Microsoft Office, Google Workspace, ERP/Koperasi, dan Robotika dari LPK Libra Ngawi.',
+            path: `/blog/${encodeURIComponent(routeSlug)}`,
+          }
+      : {
+          title: 'Blog & Panduan Karier, Bisnis, dan Robotika — LPK Libra Ngawi',
+          description:
+            'Artikel praktis seputar Microsoft Excel & Google Workspace, pembukuan toserba dan koperasi, sertifikasi kerja, serta edukasi robotika di Ngawi.',
+          path: '/blog',
+        }
+  );
+
   // Mode Detail Artikel: /blog/:slug
   if (routeSlug) {
-    const activePost = allPosts.find(
-      (post) => post.slug === routeSlug || post.id === routeSlug
-    );
 
     if (!activePost) {
       return (
@@ -122,7 +148,7 @@ export default function BlogPage() {
             {activePost.imageUrl && (
               <ResponsiveImage
                 src={activePost.imageUrl}
-                alt={activePost.title}
+                alt={`Ilustrasi artikel ${activePost.title} — LPK Libra Ngawi`}
                 contentType="blog"
                 variant="banner"
                 priority
@@ -249,7 +275,7 @@ export default function BlogPage() {
                   {post.imageUrl && (
                     <ResponsiveImage
                       src={post.imageUrl}
-                      alt={post.title}
+                      alt={`Ilustrasi artikel ${post.title} — LPK Libra Ngawi`}
                       contentType="blog"
                       variant="banner"
                       className="rounded-xl mb-4 border border-warm-border"

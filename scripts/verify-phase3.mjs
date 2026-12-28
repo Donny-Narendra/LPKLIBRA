@@ -1210,6 +1210,230 @@ async function runSuite() {
     ]);
 
     // ------------------------------------------------------------------
+    // Skenario 10: Audit Technical SEO, JSON-LD, AEO (/llms.txt), /sitemap.xml,
+    //              /robots.txt, og:image Cloudinary, & X-Robots-Tag (0 Read D1)
+    // ------------------------------------------------------------------
+    let seoPromoId = null;
+    try {
+      const seoPromoSlug = `promo-seo-audit-${Date.now()}`;
+      const seoCloudinaryUrl =
+        'https://res.cloudinary.com/demo/image/upload/v1730000000/lpklibra/poster-seo-test.jpg';
+
+      const createSeoPromo = await admin.request('POST', '/api/admin/contents', {
+        body: {
+          content_type: 'promo',
+          slug: seoPromoSlug,
+          track_code: 'perkantoran',
+          title: 'Promo Kilat Office & Workspace 2026',
+          summary: '450000',
+          body: 'Diskon spesial gelombang baru!\n✅ Gratis modul & akses Google Classroom\n✅ Laptop disediakan',
+          image_url: seoCloudinaryUrl,
+          status: 'terbit',
+        },
+      });
+      assert.equal(createSeoPromo.status, 201, `Gagal buat promo uji SEO: ${createSeoPromo.status}`);
+      seoPromoId = createSeoPromo.json?.content?.id || null;
+
+      const seoPubRes = await admin.request('POST', '/api/admin/publish');
+      assert.equal(seoPubRes.status, 200, `Gagal publish promo uji SEO: ${seoPubRes.status}`);
+
+      // 1) /robots.txt
+      const robotsRes = await anon.request('GET', '/robots.txt');
+      assert.equal(robotsRes.status, 200, `GET /robots.txt harus 200, dapat ${robotsRes.status}`);
+      for (const token of [
+        'User-agent: *',
+        'User-agent: Googlebot',
+        'User-agent: OAI-SearchBot',
+        'User-agent: ChatGPT-User',
+        'User-agent: PerplexityBot',
+        'User-agent: ClaudeBot',
+        'User-agent: Google-Extended',
+        'Disallow: /portal/',
+        'Disallow: /login',
+        'Disallow: /pantau-progres',
+        'Disallow: /api/',
+        'Sitemap: https://lpklibra.com/sitemap.xml',
+      ]) {
+        assert.equal(
+          robotsRes.text.includes(token),
+          true,
+          `/robots.txt wajib memuat '${token}'.`
+        );
+      }
+
+      // 2) /sitemap.xml (0 Read D1)
+      const sitemapRes = await anon.request('GET', '/sitemap.xml');
+      assert.equal(sitemapRes.status, 200, `GET /sitemap.xml harus 200, dapat ${sitemapRes.status}`);
+      assert.equal(sitemapRes.reads, '0', `GET /sitemap.xml X-D1-Reads harus '0', dapat '${sitemapRes.reads}'`);
+      assert.equal(sitemapRes.writes, '0', `GET /sitemap.xml X-D1-Writes harus '0', dapat '${sitemapRes.writes}'`);
+      assert.ok(
+        (sitemapRes.headers.get('content-type') || '').toLowerCase().includes('application/xml'),
+        `Content-Type /sitemap.xml harus application/xml, dapat '${sitemapRes.headers.get('content-type')}'`
+      );
+      for (const expectedLoc of [
+        '<loc>https://lpklibra.com/</loc>',
+        '<loc>https://lpklibra.com/perkantoran-bisnis</loc>',
+        '<loc>https://lpklibra.com/robotika</loc>',
+        '<loc>https://lpklibra.com/blog</loc>',
+        '<loc>https://lpklibra.com/marketplace</loc>',
+        '<loc>https://lpklibra.com/cek-sertifikat</loc>',
+        '<loc>https://lpklibra.com/blog/standar-kerja-ganda-office-google-workspace</loc>',
+      ]) {
+        assert.equal(
+          sitemapRes.text.includes(expectedLoc),
+          true,
+          `/sitemap.xml wajib memuat ${expectedLoc}.`
+        );
+      }
+
+      // 3) /llms.txt (0 Read D1)
+      const llmsRes = await anon.request('GET', '/llms.txt');
+      assert.equal(llmsRes.status, 200, `GET /llms.txt harus 200, dapat ${llmsRes.status}`);
+      assert.equal(llmsRes.reads, '0', `GET /llms.txt X-D1-Reads harus '0', dapat '${llmsRes.reads}'`);
+      assert.equal(llmsRes.writes, '0', `GET /llms.txt X-D1-Writes harus '0', dapat '${llmsRes.writes}'`);
+      assert.ok(
+        (llmsRes.headers.get('content-type') || '').toLowerCase().includes('text/markdown'),
+        `Content-Type /llms.txt harus text/markdown, dapat '${llmsRes.headers.get('content-type')}'`
+      );
+      for (const expectedText of [
+        'LPK Libra Computer Ngawi',
+        'Promo Kilat Office & Workspace 2026',
+        'Rp 450.000',
+        'https://lpklibra.com/perkantoran-bisnis',
+        'https://lpklibra.com/blog/standar-kerja-ganda-office-google-workspace',
+      ]) {
+        assert.equal(
+          llmsRes.text.includes(expectedText),
+          true,
+          `/llms.txt wajib memuat '${expectedText}'.`
+        );
+      }
+
+      // 4) HTML rute publik (/, /perkantoran-bisnis, /robotika, /blog/:slug, /marketplace) -> JSON-LD, og:image, <noscript>, 0 Read D1
+      const homeHtmlRes = await anon.request('GET', '/');
+      assert.equal(homeHtmlRes.status, 200);
+      assert.equal(homeHtmlRes.reads, '0', `GET / X-D1-Reads harus '0', dapat '${homeHtmlRes.reads}'`);
+      assert.equal(homeHtmlRes.writes, '0');
+      assert.ok(
+        homeHtmlRes.text.includes('<link rel="canonical" href="https://lpklibra.com/" />'),
+        'GET / wajib memuat canonical URL.'
+      );
+      assert.ok(
+        homeHtmlRes.text.includes(
+          'https://res.cloudinary.com/demo/image/upload/w_1200,h_630,c_fill,g_auto,f_auto,q_auto:good/v1730000000/lpklibra/poster-seo-test.jpg'
+        ),
+        'GET / wajib menyuntikkan og:image Cloudinary 1200x630 dari promo aktif.'
+      );
+      assert.ok(
+        homeHtmlRes.text.includes('<noscript><main>'),
+        'GET / wajib memuat <noscript><main> semantic fallback untuk AI crawlers.'
+      );
+
+      const jsonLdMatch = homeHtmlRes.text.match(
+        /<script type="application\/ld\+json">([\s\S]*?)<\/script>/
+      );
+      assert.ok(jsonLdMatch && jsonLdMatch[1], 'GET / wajib memuat <script type="application/ld+json">.');
+      const homeGraph = JSON.parse(jsonLdMatch[1])['@graph'] || [];
+      assert.ok(
+        homeGraph.some((n) => Array.isArray(n['@type']) && n['@type'].includes('EducationalOrganization')),
+        'JSON-LD / wajib memuat EducationalOrganization.'
+      );
+      assert.ok(
+        homeGraph.some((n) => n['@type'] === 'Course'),
+        'JSON-LD / wajib memuat Course.'
+      );
+      assert.ok(
+        homeGraph.some((n) => n['@type'] === 'FAQPage'),
+        'JSON-LD / wajib memuat FAQPage.'
+      );
+
+      const officeHtmlRes = await anon.request('GET', '/perkantoran-bisnis');
+      assert.equal(officeHtmlRes.status, 200);
+      assert.equal(officeHtmlRes.reads, '0');
+      const officeLdMatch = officeHtmlRes.text.match(
+        /<script type="application\/ld\+json">([\s\S]*?)<\/script>/
+      );
+      assert.ok(officeLdMatch && officeLdMatch[1], 'GET /perkantoran-bisnis wajib memuat JSON-LD.');
+      const officeGraph = JSON.parse(officeLdMatch[1])['@graph'] || [];
+      const officeCourse = officeGraph.find((n) => n['@type'] === 'Course');
+      assert.ok(officeCourse, 'JSON-LD /perkantoran-bisnis wajib memuat Course.');
+      const officeOffers = Array.isArray(officeCourse.offers)
+        ? officeCourse.offers
+        : [officeCourse.offers];
+      assert.ok(
+        officeOffers.some((o) => o?.priceCurrency === 'IDR' && Number(o?.price) === 450000),
+        'JSON-LD Course /perkantoran-bisnis wajib memuat Offer IDR dengan nominal price 450000 dari promo aktif.'
+      );
+
+      const blogDetailRes = await anon.request(
+        'GET',
+        '/blog/standar-kerja-ganda-office-google-workspace'
+      );
+      assert.equal(blogDetailRes.status, 200);
+      assert.equal(blogDetailRes.reads, '0');
+      assert.ok(
+        blogDetailRes.text.includes('"@type":"BlogPosting"'),
+        'JSON-LD /blog/:slug wajib memuat BlogPosting.'
+      );
+
+      const marketHtmlRes = await anon.request('GET', '/marketplace');
+      assert.equal(marketHtmlRes.status, 200);
+      assert.equal(marketHtmlRes.reads, '0');
+      assert.ok(
+        marketHtmlRes.text.includes('"@type":"ItemList"') &&
+          marketHtmlRes.text.includes('"@type":"Product"'),
+        'JSON-LD /marketplace wajib memuat ItemList dan Product.'
+      );
+
+      // 5) Rute privat wajib X-Robots-Tag: noindex, nofollow, noarchive (0 Read D1)
+      const portalAdminRes = await anon.request('GET', '/portal/admin');
+      assert.equal(portalAdminRes.status, 200);
+      assert.equal(portalAdminRes.reads, '0');
+      assert.equal(
+        portalAdminRes.headers.get('x-robots-tag'),
+        'noindex, nofollow, noarchive',
+        `GET /portal/admin wajib memiliki X-Robots-Tag: noindex, nofollow, noarchive, dapat '${portalAdminRes.headers.get('x-robots-tag')}'`
+      );
+
+      const loginHtmlRes = await anon.request('GET', '/login');
+      assert.equal(loginHtmlRes.status, 200);
+      assert.equal(
+        loginHtmlRes.headers.get('x-robots-tag'),
+        'noindex, nofollow, noarchive',
+        'GET /login wajib memiliki X-Robots-Tag: noindex, nofollow, noarchive.'
+      );
+
+      quotaRows.push({
+        scenario: 'SEO/AEO Edge (HTML, sitemap, llms)',
+        reads: '0',
+        writes: '0',
+        cache: sitemapRes.edgeCache ?? 'HIT',
+        target: '0 R / 0 W',
+        status:
+          sitemapRes.reads === '0' && llmsRes.reads === '0' && homeHtmlRes.reads === '0'
+            ? 'PASS'
+            : 'FAIL',
+      });
+
+      logPass(10, 'Audit Technical SEO, JSON-LD Rich Results, AEO & X-Robots-Tag (0 Read D1)', [
+        `/robots.txt: 200 OK (Googlebot, OAI-SearchBot, PerplexityBot, ClaudeBot, Disallow /portal/)`,
+        `/sitemap.xml: 200 OK | application/xml | X-D1-Reads: ${sitemapRes.reads}`,
+        `/llms.txt: 200 OK | text/markdown | promo & harga dinamis tampil | X-D1-Reads: ${llmsRes.reads}`,
+        `HTML Edge Middleware: JSON-LD (Org, Course+Offer 450000, FAQPage, BlogPosting, ItemList/Product), og:image 1200x630, <noscript> AEO`,
+        `Rute Privat (/portal/admin, /login): X-Robots-Tag: ${portalAdminRes.headers.get('x-robots-tag')}`,
+      ]);
+    } finally {
+      if (seoPromoId) {
+        try {
+          await admin.request('DELETE', `/api/admin/contents/${seoPromoId}`);
+          await admin.request('POST', '/api/admin/publish');
+        } catch {
+          // Cleanup terbaik promo uji SEO.
+        }
+      }
+    }
+
+    // ------------------------------------------------------------------
     // Skenario 9: Laporan Audit Kuota Operasional Harian
     // ------------------------------------------------------------------
     const allQuotaPassed = quotaRows.every((r) => r.status === 'PASS');
@@ -1222,7 +1446,7 @@ async function runSuite() {
     ]);
 
     console.log('\n==============================================================');
-    console.log('HASIL AKHIR: 9/9 SKENARIO PASS (EXIT CODE 0)');
+    console.log('HASIL AKHIR: 10/10 SKENARIO PASS (EXIT CODE 0)');
     console.log('==============================================================');
   } finally {
     if (serverChild) {

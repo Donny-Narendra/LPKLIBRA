@@ -8,6 +8,7 @@ import {
   usePublicContent,
 } from '../lib/publicContent';
 import ResponsiveImage from '../components/ResponsiveImage';
+import { useSeoHead } from '../lib/seoHead';
 
 function trackBadgeForCode(trackCode, isKit) {
   if (isKit || trackCode === 'robotika') {
@@ -130,6 +131,12 @@ function MarketplacePlaceholder({ isKit, trackLabel }) {
 }
 
 export default function MarketplacePage() {
+  useSeoHead({
+    title: 'Kreasi Alumni & Kit Robotika Siap Rakit — Marketplace LPK Libra Ngawi',
+    description:
+      'Etalase karya aplikasi alumni LPK Libra (kasir toserba, pembukuan koperasi, dasbor kantor) serta katalog kit robotika siap rakit untuk latihan mandiri & ekskul sekolah.',
+    path: '/marketplace',
+  });
   const { published, items: publishedBuckets } = usePublicContent();
   const [searchParams, setSearchParams] = useSearchParams();
   const [expandedMap, setExpandedMap] = useState({});
@@ -262,7 +269,7 @@ export default function MarketplacePage() {
                     {item.imageUrl ? (
                       <ResponsiveImage
                         src={item.imageUrl}
-                        alt={item.title}
+                        alt={`${item.categoryLabel}: ${item.title} — LPK Libra Ngawi`}
                         ratio="4:3"
                         contentType={item.contentType}
                         className="rounded-xl border border-warm-border"

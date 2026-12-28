@@ -10,8 +10,15 @@ import {
 } from '../lib/publicContent';
 import ResponsiveImage from '../components/ResponsiveImage';
 import ActivePackagesSection from '../components/ActivePackagesSection';
+import { useSeoHead } from '../lib/seoHead';
 
 export default function RoboticsPage() {
+  useSeoHead({
+    title: 'Kelas & Ekskul Robotika Pelajar, Otomasi Custom & Kit Belajar — LPK Libra Ngawi',
+    description:
+      'Kelas & kemitraan ekstrakurikuler robotika SD–SMK di Ngawi lengkap dengan raport perkembangan dan sertifikat resmi, jasa rancang bangun otomasi, serta kit robotika siap rakit.',
+    path: '/robotika',
+  });
   const { published, items } = usePublicContent();
 
   const roboticsPackages = useMemo(
@@ -153,7 +160,7 @@ export default function RoboticsPage() {
                       {isSafeImageUrl(partner.image_url) && (
                         <ResponsiveImage
                           src={partner.image_url}
-                          alt={partner.title}
+                          alt={`Logo sekolah mitra ${partner.title} — Ekskul Robotika LPK Libra Ngawi`}
                           contentType="mitra_sekolah"
                           defaultWidth={480}
                           className="rounded-xl border border-warm-border mb-3"
@@ -201,7 +208,7 @@ export default function RoboticsPage() {
                 {item.imageUrl && (
                   <ResponsiveImage
                     src={item.imageUrl}
-                    alt={item.title}
+                    alt={`Proyek otomasi custom ${item.title} — LPK Libra Ngawi`}
                     contentType="custom_project"
                     className="rounded-xl mb-4 border border-warm-border"
                   />
@@ -258,7 +265,7 @@ export default function RoboticsPage() {
                   {kit.imageUrl && (
                     <ResponsiveImage
                       src={kit.imageUrl}
-                      alt={kit.title}
+                      alt={`Kit robotika ${kit.title} — LPK Libra Ngawi`}
                       contentType="kit_robotika"
                       className="rounded-xl mb-4 border border-warm-border"
                     />

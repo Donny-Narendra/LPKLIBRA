@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { waUrl } from '../data/siteContent';
 import { portalGet } from '../lib/portalApi';
+import { useSeoHead } from '../lib/seoHead';
 
 const MAX_CERT_NUMBER_LENGTH = 64;
 
@@ -39,6 +40,12 @@ function normalizeModules(rawModules) {
 }
 
 export default function CertificateCheckPage() {
+  useSeoHead({
+    title: 'Cek Keaslian Sertifikat Online — LPK Libra Ngawi',
+    description:
+      'Verifikasi keaslian sertifikat pelatihan komputer, aplikasi bisnis, dan robotika LPK Libra Computer Ngawi secara online untuk HRD perusahaan dan instansi.',
+    path: '/cek-sertifikat',
+  });
   const [searchParams, setSearchParams] = useSearchParams();
   const initialQueryNomor = (searchParams.get('nomor') || '').trim().toUpperCase();
 

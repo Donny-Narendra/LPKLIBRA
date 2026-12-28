@@ -27,13 +27,15 @@ function getTeaserTrackLabel(trackCode) {
  * - `variant="detail"`: rincian penuh untuk /perkantoran-bisnis dan /robotika.
  * - `variant="teaser"`: kartu highlight ringkas untuk Beranda dengan CTA ganda.
  */
-export default function PackagePromoCard({ pkg, variant = 'detail' }) {
+export default function PackagePromoCard({ pkg, variant = 'detail', headingLevel = 'h3' }) {
   if (!pkg) return null;
 
   const isPromo = pkg.content_type === 'promo';
   const hasImage = isSafeImageUrl(pkg.image_url);
   const priceLabel = formatPackagePriceLabel(pkg.summary);
   const waHref = waUrl(trackToWaIntent(pkg.track_code));
+  const CardHeadingTag = headingLevel === 'h4' ? 'h4' : 'h3';
+  const imageAlt = `${isPromo ? 'Poster promo' : 'Paket program'} ${pkg.title} — LPK Libra Ngawi`;
 
   if (variant === 'teaser') {
     const teaserTrackLabel = getTeaserTrackLabel(pkg.track_code);
@@ -48,7 +50,7 @@ export default function PackagePromoCard({ pkg, variant = 'detail' }) {
             <div className="relative">
               <ResponsiveImage
                 src={pkg.image_url}
-                alt={pkg.title}
+                alt={imageAlt}
                 ratio="16:9"
                 contentType={isPromo ? 'promo' : 'paket_harga'}
                 className="border-b border-warm-border"
@@ -87,9 +89,9 @@ export default function PackagePromoCard({ pkg, variant = 'detail' }) {
 
           <div className="p-6 pb-4">
             <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5 mb-3">
-              <h4 className="font-display font-bold text-navy-primary text-lg leading-snug break-words">
+              <CardHeadingTag className="font-display font-bold text-navy-primary text-lg leading-snug break-words">
                 {pkg.title}
-              </h4>
+              </CardHeadingTag>
               {priceLabel && (
                 <span className="inline-flex items-center self-start shrink-0 text-sm font-bold text-cta-terracottaDark bg-cta-honeySoft border border-cta-honey/40 px-3 py-1 rounded-full">
                   {priceLabel}
@@ -173,7 +175,7 @@ export default function PackagePromoCard({ pkg, variant = 'detail' }) {
         {hasImage && (
           <ResponsiveImage
             src={pkg.image_url}
-            alt={pkg.title}
+            alt={imageAlt}
             ratio="16:9"
             contentType={isPromo ? 'promo' : 'paket_harga'}
             className={`rounded-xl border mb-4 ${
@@ -193,9 +195,9 @@ export default function PackagePromoCard({ pkg, variant = 'detail' }) {
           </span>
         </div>
 
-        <h4 className="font-display font-bold text-navy-primary text-lg leading-snug mb-1.5 break-words">
+        <CardHeadingTag className="font-display font-bold text-navy-primary text-lg leading-snug mb-1.5 break-words">
           {pkg.title}
-        </h4>
+        </CardHeadingTag>
 
         {priceLabel && (
           <p className="text-sm font-semibold text-cta-terracottaDark mb-2.5">
