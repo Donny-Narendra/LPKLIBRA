@@ -1,4 +1,7 @@
 export const GOOGLE_REVIEWS_URL = 'https://maps.app.goo.gl/ibu2Q4YpUurLEC6y6';
+export const GOOGLE_MAPS_LINK = GOOGLE_REVIEWS_URL;
+export const GOOGLE_MAPS_EMBED_URL =
+  'https://www.google.com/maps?q=LPK+Libra+Computer+Ngawi,+Jl.+Raden+Patah+Gg+Wijayakusuma+No.+18,+Ngawi&output=embed&hl=id&z=16';
 
 export const SITE = {
   brandName: 'LPK Libra Ngawi',
@@ -25,6 +28,8 @@ export const WA_INTENTS = {
     'Halo Admin LPK Libra, saya ingin konsultasi Kelas / Kemitraan Ekstrakurikuler Robotika untuk pelajar/sekolah.',
   robotika_custom:
     'Halo Admin LPK Libra, saya ingin diskusi kebutuhan Jasa Rancang Bangun Otomasi / pemesanan Kit Robotika.',
+  kunjungan:
+    'Halo Admin LPK Libra, saya ingin menanyakan lokasi & jam kunjungan langsung ke LPK Libra Computer Ngawi.',
 };
 
 export function waUrl(intentOrMessage = 'office') {

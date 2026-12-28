@@ -5,6 +5,7 @@ import FaqSection from '../components/FaqSection';
 import ResponsiveImage from '../components/ResponsiveImage';
 import PackageBodyText from '../components/PackageBodyText';
 import ActivePackagesSection from '../components/ActivePackagesSection';
+import LocationMapSection from '../components/LocationMapSection';
 import { PRIORITY_1A, PRIORITY_1B, ROBOTICS_TIERS, SITE, waUrl } from '../data/siteContent';
 import {
   getActivePromos,
@@ -284,6 +285,9 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Layar 6: Lokasi & Peta Google Maps Interaktif */}
+      <LocationMapSection />
     </>
   );
 }
