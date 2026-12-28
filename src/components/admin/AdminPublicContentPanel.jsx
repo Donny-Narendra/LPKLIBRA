@@ -1169,6 +1169,40 @@ export default function AdminPublicContentPanel({
         )}
       </section>
 
+      {/* Pengumuman & Panduan Rutin Admin (SEO & Publikasi) */}
+      <section
+        aria-label="Pengumuman kebiasaan mingguan admin"
+        className="bg-cta-honeySoft/70 border border-cta-honey/40 rounded-2xl p-5 sm:p-6 shadow-sm"
+      >
+        <div className="flex flex-wrap items-center gap-2 mb-2">
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/90 border border-cta-honey/40 text-amber-900 text-[11px] font-semibold uppercase tracking-wider">
+            Pengumuman Admin
+          </span>
+        </div>
+        <h2 className="font-display font-bold text-navy-primary text-base sm:text-lg mb-3">
+          Kebiasaan Mingguan 15 Menit agar Peringkat Terus Naik
+        </h2>
+        <div className="space-y-2.5 text-xs sm:text-sm text-slate-700 leading-relaxed">
+          <p>
+            <strong className="text-navy-primary">Setiap ada promo/jadwal baru:</strong> Terbitkan
+            di Konten Publik Admin → klik <strong>Publikasikan ke Website</strong> → lakukan{' '}
+            <em>Request Indexing</em> di Google Search Console untuk URL yang diperbarui, lalu salin
+            ringkasannya ke Google Business Profile.
+          </p>
+          <p>
+            <strong className="text-navy-primary">Setiap 2 minggu:</strong> Terbitkan 1 artikel
+            tanya-jawab praktis di <code className="font-mono text-navy-primary">/blog</code> lewat
+            Panel Admin yang menjawab pertanyaan nyata warga/sekolah di Ngawi.
+          </p>
+          <p>
+            <strong className="text-navy-primary">Sebulan sekali:</strong> Cek menu Performa
+            (Performance) di Google Search Console untuk melihat kueri apa saja yang mulai
+            memunculkan impresi di Google, lalu perkuat judul dan paragraf pembuka halaman Anda
+            memakai kata kunci yang benar-benar dicari pengguna tersebut.
+          </p>
+        </div>
+      </section>
+
       {/* Pintasan Terstruktur: Pesan Pemasaran Dinamis */}
       <section className="bg-warm-canvas border border-warm-border rounded-2xl p-5 sm:p-6">
         <div className="mb-4">
