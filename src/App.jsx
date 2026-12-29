@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -121,9 +121,9 @@ export default function App() {
     pathname === '/siswa/profil';
   const [sessionUser, setSessionUser] = useState(() => readPortalSession());
 
-  function handleLogoutComplete() {
+  const handleLogoutComplete = useCallback(() => {
     setSessionUser(null);
-  }
+  }, []);
 
   if (isPortalRoute) {
     return (

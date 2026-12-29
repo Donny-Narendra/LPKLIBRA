@@ -158,6 +158,15 @@ export default function ProfileSecurityPage({
   const navigate = useNavigate();
   const mountedRef = useRef(true);
   const fileInputRef = useRef(null);
+  const onUserUpdatedRef = useRef(onUserUpdated);
+  const onLogoutCompleteRef = useRef(onLogoutComplete);
+  const userRef = useRef(user);
+
+  useEffect(() => {
+    onUserUpdatedRef.current = onUserUpdated;
+    onLogoutCompleteRef.current = onLogoutComplete;
+    userRef.current = user;
+  }, [onUserUpdated, onLogoutComplete, user]);
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -196,11 +205,11 @@ export default function ProfileSecurityPage({
 
   const handleUnauthorized = useCallback(() => {
     clearAllPortalCaches();
-    if (typeof onLogoutComplete === 'function') {
-      onLogoutComplete();
+    if (typeof onLogoutCompleteRef.current === 'function') {
+      onLogoutCompleteRef.current();
     }
     navigate('/login', { replace: true });
-  }, [navigate, onLogoutComplete]);
+  }, [navigate]);
 
   const loadProfile = useCallback(async () => {
     setLoading(true);
@@ -235,10 +244,15 @@ export default function ProfileSecurityPage({
       display_name: p.display_name,
       avatar_url: p.avatar_url || '',
     });
-    if (syncedMeta && typeof onUserUpdated === 'function') {
-      onUserUpdated(syncedMeta);
+    const prevUser = userRef.current;
+    const metaChanged =
+      syncedMeta &&
+      (syncedMeta.display_name !== (prevUser?.display_name || '') ||
+        (syncedMeta.avatar_url || '') !== (prevUser?.avatar_url || ''));
+    if (metaChanged && typeof onUserUpdatedRef.current === 'function') {
+      onUserUpdatedRef.current(syncedMeta);
     }
-  }, [handleUnauthorized, onUserUpdated]);
+  }, [handleUnauthorized]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -933,11 +947,12 @@ export default function ProfileSecurityPage({
                     <button
                       key={q}
                       type="button"
+                      disabled={savingSecret}
                       onClick={() => {
                         setSecretQuestion(q);
                         if (secretNotice) setSecretNotice(null);
                       }}
-                      className="text-left text-xs px-3 py-1.5 rounded-full border border-warm-border bg-warm-canvas hover:bg-navy-soft hover:text-navy-primary hover:border-navy-primary/30 text-slate-700 transition"
+                      className="text-left text-xs px-3 py-1.5 rounded-full border border-warm-border bg-warm-canvas hover:bg-navy-soft hover:text-navy-primary hover:border-navy-primary/30 disabled:opacity-60 text-slate-700 transition"
                     >
                       {q}
                     </button>
@@ -960,11 +975,12 @@ export default function ProfileSecurityPage({
                     setSecretQuestion(e.target.value);
                     if (secretNotice) setSecretNotice(null);
                   }}
+                  disabled={savingSecret}
                   placeholder="Contoh: Apa nama sekolah dasar pertama Anda?"
                   minLength={10}
                   maxLength={160}
                   required
-                  className="w-full rounded-xl border border-warm-border bg-warm-canvas px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-navy-primary"
+                  className="w-full rounded-xl border border-warm-border bg-warm-canvas px-3.5 py-2.5 text-sm text-slate-800 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-navy-primary"
                 />
               </div>
 
@@ -984,6 +1000,7 @@ export default function ProfileSecurityPage({
                       setSecretAnswer(e.target.value);
                       if (secretNotice) setSecretNotice(null);
                     }}
+                    disabled={savingSecret}
                     placeholder={
                       hasSecretQuestion
                         ? 'Masukkan jawaban baru untuk mengganti'
@@ -992,7 +1009,7 @@ export default function ProfileSecurityPage({
                     minLength={2}
                     maxLength={200}
                     required
-                    className="w-full rounded-xl border border-warm-border bg-warm-canvas px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-navy-primary"
+                    className="w-full rounded-xl border border-warm-border bg-warm-canvas px-3.5 py-2.5 text-sm text-slate-800 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-navy-primary"
                   />
                   <p className="text-[11px] text-slate-500 mt-1">
                     Tidak peka huruf besar/kecil maupun spasi berlebih.
@@ -1015,9 +1032,10 @@ export default function ProfileSecurityPage({
                       setSecretCurrentPassword(e.target.value);
                       if (secretNotice) setSecretNotice(null);
                     }}
+                    disabled={savingSecret}
                     placeholder="Wajib demi keamanan komputer lab"
                     required
-                    className="w-full rounded-xl border border-warm-border bg-warm-canvas px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-navy-primary"
+                    className="w-full rounded-xl border border-warm-border bg-warm-canvas px-3.5 py-2.5 text-sm text-slate-800 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-navy-primary"
                   />
                 </div>
               </div>
