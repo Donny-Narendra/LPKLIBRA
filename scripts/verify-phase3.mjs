@@ -1528,6 +1528,84 @@ async function runSuite() {
     }
 
     // ------------------------------------------------------------------
+    // Skenario 11: Kalkulator Target Admin (RBAC, 0 Read Awal, On-Demand D1)
+    // ------------------------------------------------------------------
+    const targetPageHtmlRes = await anon.request('GET', '/admin/simulasi-target');
+    assert.equal(targetPageHtmlRes.status, 200);
+    assert.equal(targetPageHtmlRes.reads, '0', 'GET /admin/simulasi-target HTML wajib 0 Read D1.');
+    assert.equal(targetPageHtmlRes.writes, '0', 'GET /admin/simulasi-target HTML wajib 0 Write D1.');
+    assert.equal(
+      targetPageHtmlRes.headers.get('x-robots-tag'),
+      'noindex, nofollow, noarchive',
+      'GET /admin/simulasi-target wajib memiliki X-Robots-Tag: noindex, nofollow, noarchive.'
+    );
+
+    const calcAnon = await anon.request('GET', '/api/admin/target-calculator/active-classes');
+    assert.equal(calcAnon.status, 401, 'Publik tanpa sesi wajib ditolak HTTP 401.');
+    assert.equal(calcAnon.reads, '0');
+    assert.equal(calcAnon.writes, '0');
+
+    const calcSis = await sis1.request('GET', '/api/admin/target-calculator/active-classes');
+    assert.equal(calcSis.status, 403, 'Siswa wajib ditolak HTTP 403.');
+    assert.equal(calcSis.reads, '0');
+    assert.equal(calcSis.writes, '0');
+
+    const calcIns = await ins1.request('GET', '/api/admin/target-calculator/active-classes');
+    assert.equal(calcIns.status, 403, 'Instruktur wajib ditolak HTTP 403.');
+    assert.equal(calcIns.reads, '0');
+    assert.equal(calcIns.writes, '0');
+
+    const calcAdmin = await admin.request('GET', '/api/admin/target-calculator/active-classes');
+    assert.equal(calcAdmin.status, 200, 'Admin valid wajib menerima HTTP 200.');
+    assert.equal(calcAdmin.writes, '0', 'Endpoint kalkulator target wajib 0 Write D1.');
+    assert.ok(Array.isArray(calcAdmin.json?.active_classes), 'active_classes wajib array.');
+    assert.ok(
+      calcAdmin.json.active_classes.length <= 20,
+      'active_classes wajib dibatasi maksimal 20 baris.'
+    );
+    assert.ok(
+      calcAdmin.json?.summary &&
+        typeof calcAdmin.json.summary.active_class_count === 'number' &&
+        typeof calcAdmin.json.summary.total_active_students === 'number' &&
+        typeof calcAdmin.json.summary.avg_students_per_class === 'number' &&
+        typeof calcAdmin.json.summary.fetched_at === 'string',
+      'summary wajib memuat active_class_count, total_active_students, avg_students_per_class, fetched_at.'
+    );
+    assert.equal(calcAdmin.json?.meta?.rows_written, 0, 'meta.rows_written wajib 0.');
+    assert.equal(
+      String(calcAdmin.json?.meta?.rows_read ?? ''),
+      String(calcAdmin.reads ?? ''),
+      'Header X-D1-Reads wajib konsisten dengan meta.rows_read.'
+    );
+
+    const calcPageSource = fs.readFileSync(
+      path.join(REPO_ROOT, 'src', 'pages', 'admin', 'AdminTargetCalculatorPage.jsx'),
+      'utf8'
+    );
+    const useEffectBlocks = calcPageSource.match(/useEffect\s*\([\s\S]*?\},\s*\[[^\]]*\]\s*\)/g) || [];
+    for (const block of useEffectBlocks) {
+      assert.ok(
+        !/\b(fetch|portalGet|portalPost|portalPatch|portalDelete)\b|\/api\//.test(block),
+        'AdminTargetCalculatorPage dilarang melakukan auto-fetch /api/ di dalam useEffect.'
+      );
+    }
+
+    quotaRows.push({
+      scenario: 'Admin Target Calc Active Classes',
+      reads: calcAdmin.reads ?? '0',
+      writes: calcAdmin.writes ?? '0',
+      cache: 'ON-DEMAND',
+      target: '1 Query / 0 W',
+      status: calcAdmin.writes === '0' ? 'PASS' : 'FAIL',
+    });
+
+    logPass(11, 'Kalkulator Target Admin (RBAC 401/403, On-Demand D1, 0 Write)', [
+      `GET /admin/simulasi-target: 200 OK | X-D1-Reads: ${targetPageHtmlRes.reads} | X-Robots-Tag: ${targetPageHtmlRes.headers.get('x-robots-tag')}`,
+      `RBAC /api/admin/target-calculator/active-classes: anon=${calcAnon.status} (0R), siswa=${calcSis.status} (0R), instruktur=${calcIns.status} (0R)`,
+      `Admin GET /api/admin/target-calculator/active-classes: 200 OK | classes=${calcAdmin.json.summary.active_class_count} | students=${calcAdmin.json.summary.total_active_students} | rows_read=${calcAdmin.reads} | rows_written=${calcAdmin.writes}`,
+    ]);
+
+    // ------------------------------------------------------------------
     // Skenario 9: Laporan Audit Kuota Operasional Harian
     // ------------------------------------------------------------------
     const allQuotaPassed = quotaRows.every((r) => r.status === 'PASS');
@@ -1540,7 +1618,7 @@ async function runSuite() {
     ]);
 
     console.log('\n==============================================================');
-    console.log('HASIL AKHIR: 10/10 SKENARIO PASS (EXIT CODE 0)');
+    console.log('HASIL AKHIR: 11/11 SKENARIO PASS (EXIT CODE 0)');
     console.log('==============================================================');
   } finally {
     if (serverChild) {

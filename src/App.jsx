@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -15,6 +15,10 @@ import StudentDashboard from './pages/portal/StudentDashboard';
 import InstructorDashboard from './pages/portal/InstructorDashboard';
 import AdminDashboard from './pages/portal/AdminDashboard';
 import ProfileSecurityPage from './pages/portal/ProfileSecurityPage';
+
+const AdminTargetCalculatorPage = lazy(() =>
+  import('./pages/admin/AdminTargetCalculatorPage')
+);
 import { portalGet } from './lib/portalApi';
 import {
   clearAllPortalCaches,
@@ -130,6 +134,7 @@ export default function App() {
   const isPortalRoute =
     pathname.startsWith('/portal') ||
     pathname === '/admin/profil' ||
+    pathname === '/admin/simulasi-target' ||
     pathname === '/instruktur/profil' ||
     pathname === '/siswa/profil';
   const [sessionUser, setSessionUser] = useState(() => readPortalSession());
@@ -217,6 +222,36 @@ export default function App() {
               >
                 {(user) => (
                   <AdminDashboard user={user} onLogoutComplete={handleLogoutComplete} />
+                )}
+              </ProtectedPortalRoute>
+            }
+          />
+          <Route
+            path="/admin/simulasi-target"
+            element={
+              <ProtectedPortalRoute
+                allowedRole="admin"
+                sessionUser={sessionUser}
+                onSessionResolved={setSessionUser}
+              >
+                {(user) => (
+                  <Suspense
+                    fallback={
+                      <div className="min-h-screen bg-warm-canvas flex items-center justify-center px-4">
+                        <div className="bg-white border border-warm-border rounded-2xl px-6 py-5 text-center shadow-sm max-w-sm w-full">
+                          <div className="w-8 h-8 rounded-full border-2 border-navy-soft border-t-navy-primary animate-spin mx-auto mb-3" />
+                          <div className="font-display font-bold text-navy-primary text-sm">
+                            Memuat Kalkulator Target &amp; Simulasi...
+                          </div>
+                        </div>
+                      </div>
+                    }
+                  >
+                    <AdminTargetCalculatorPage
+                      user={user}
+                      onLogoutComplete={handleLogoutComplete}
+                    />
+                  </Suspense>
                 )}
               </ProtectedPortalRoute>
             }

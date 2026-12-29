@@ -37,6 +37,25 @@ function LogoutIcon({ className = 'w-4 h-4' }) {
   );
 }
 
+function CalculatorIcon({ className = 'w-4 h-4' }) {
+  return (
+    <svg
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M15.75 15.75V18m-7.5-3.75v.008v.008H8.25v-.008Zm0 2.25v.008v.008H8.25v-.008Zm0 2.25v.008v.008H8.25v-.008Zm2.498-4.5v.008v.008h-.008v-.008Zm0 2.25v.008v.008h-.008v-.008Zm0 2.25v.008v.008h-.008v-.008Zm2.502-4.5v.008v.008h-.008v-.008Zm0 2.25v.008v.008h-.008v-.008ZM8.25 6h7.5v2.25h-7.5V6ZM6 3.75h12A2.25 2.25 0 0 1 20.25 6v12A2.25 2.25 0 0 1 18 20.25H6A2.25 2.25 0 0 1 3.75 18V6A2.25 2.25 0 0 1 6 3.75Z"
+      />
+    </svg>
+  );
+}
+
 function RefreshIcon({ className = 'w-4 h-4' }) {
   return (
     <svg
@@ -75,6 +94,30 @@ export default function PortalLayout({
   const [avatarFailed, setAvatarFailed] = useState(false);
 
   const roleLabel = ROLE_LABELS[user?.role] || 'Pengguna';
+  const effectiveNavItems = (() => {
+    const base = Array.isArray(navItems) ? [...navItems] : [];
+    if (user?.role === 'admin') {
+      const hasTargetMenu = base.some(
+        (item) => item?.id === 'simulasi-target' || item?.to === '/admin/simulasi-target'
+      );
+      if (!hasTargetMenu) {
+        const targetNavItem = {
+          id: 'simulasi-target',
+          label: 'Simulasi Target',
+          shortLabel: 'Target',
+          icon: <CalculatorIcon />,
+          to: '/admin/simulasi-target',
+        };
+        const profileIdx = base.findIndex((item) => item?.id === 'profile');
+        if (profileIdx >= 0) {
+          base.splice(profileIdx, 0, targetNavItem);
+        } else {
+          base.push(targetNavItem);
+        }
+      }
+    }
+    return base;
+  })();
   const rawAvatarUrl = user?.avatar_url || user?.avatarUrl || '';
   const avatarSrc =
     !avatarFailed && rawAvatarUrl && isCloudinaryUploadUrl(rawAvatarUrl)
@@ -172,9 +215,9 @@ export default function PortalLayout({
           </div>
         </div>
 
-        {navItems.length > 0 && (
+        {effectiveNavItems.length > 0 && (
           <nav className="flex-1 px-3 py-4 space-y-1" aria-label="Menu portal">
-            {navItems.map((item) => {
+            {effectiveNavItems.map((item) => {
               const isActive = activeTab === item.id;
               return (
                 <button
@@ -307,24 +350,24 @@ export default function PortalLayout({
         </main>
 
         {/* Navigasi Bawah Ringkas untuk Ponsel */}
-        {navItems.length > 0 && (
+        {effectiveNavItems.length > 0 && (
           <nav
             className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-warm-border px-2 py-1.5 shadow-[0_-4px_12px_rgba(27,54,93,0.06)]"
             aria-label="Menu portal ponsel"
           >
             <div
               className={
-                navItems.length > 4
+                effectiveNavItems.length > 4
                   ? 'flex items-center gap-1 overflow-x-auto max-w-full mx-auto'
                   : 'grid gap-1 max-w-lg mx-auto'
               }
               style={
-                navItems.length > 4
+                effectiveNavItems.length > 4
                   ? undefined
-                  : { gridTemplateColumns: `repeat(${navItems.length}, minmax(0, 1fr))` }
+                  : { gridTemplateColumns: `repeat(${effectiveNavItems.length}, minmax(0, 1fr))` }
               }
             >
-              {navItems.map((item) => {
+              {effectiveNavItems.map((item) => {
                 const isActive = activeTab === item.id;
                 return (
                   <button

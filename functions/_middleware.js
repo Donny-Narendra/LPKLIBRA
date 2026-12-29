@@ -31,6 +31,9 @@ function isPrivateNoIndexRoute(pathname) {
     norm === '/login' ||
     norm === '/portal' ||
     norm.startsWith('/portal/') ||
+    norm.startsWith('/admin/') ||
+    norm.startsWith('/instruktur/') ||
+    norm.startsWith('/siswa/') ||
     norm === '/pantau-progres'
   );
 }
