@@ -370,13 +370,37 @@ export function readCachedSiteBranding() {
 }
 
 /**
- * Simpan metadata branding non-sensitif ke cache lokal browser dan siarkan event pembaruan.
+ * Membandingkan dua objek branding berdasarkan nilai (bukan referensi objek)
+ * agar state React dan sinkronisasi cache bersifat idempoten tanpa re-render berulang.
+ */
+export function areSiteBrandingsEqual(a, b) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  return (
+    a.siteName === b.siteName &&
+    a.tagline === b.tagline &&
+    a.logoUrl === b.logoUrl &&
+    a.faviconUrl === b.faviconUrl &&
+    Boolean(a.useLogoAsFavicon) === Boolean(b.useLogoAsFavicon) &&
+    a.effectiveFaviconUrl === b.effectiveFaviconUrl
+  );
+}
+
+/**
+ * Simpan metadata branding non-sensitif ke cache lokal browser dan siarkan event pembaruan
+ * hanya apabila nilai branding benar-benar berubah (idempoten, anti infinite loop).
  */
 export function writeCachedSiteBranding(branding) {
   const normalized = normalizeSiteBranding(branding);
   if (typeof window === 'undefined') {
     return normalized;
   }
+
+  const existing = readCachedSiteBranding();
+  if (existing && areSiteBrandingsEqual(existing, normalized)) {
+    return normalized;
+  }
+
   try {
     window.localStorage?.setItem(BRANDING_LOCAL_CACHE_KEY, JSON.stringify(normalized));
   } catch {
@@ -400,15 +424,18 @@ function upsertHeadLink(doc, selector, attrs) {
   }
   for (const [key, value] of Object.entries(attrs)) {
     if (value === null || value === undefined || value === '') {
-      el.removeAttribute(key);
-    } else {
+      if (el.hasAttribute(key)) {
+        el.removeAttribute(key);
+      }
+    } else if (el.getAttribute(key) !== value) {
       el.setAttribute(key, value);
     }
   }
 }
 
 /**
- * Memperbarui tag `<link rel="icon">` di DOM secara ringan saat navigasi SPA.
+ * Memperbarui tag `<link rel="icon">` di DOM secara aman dan idempoten.
+ * Tidak memodifikasi DOM apabila URL favicon aktif tidak berubah.
  */
 export function syncDocumentFavicons(branding) {
   if (typeof document === 'undefined' || !document.head) {
@@ -419,7 +446,9 @@ export function syncDocumentFavicons(branding) {
 
   if (!sourceUrl) {
     const managedLinks = document.head.querySelectorAll('link[data-lpk-branding-icon="1"]');
-    managedLinks.forEach((node) => node.remove());
+    if (managedLinks.length > 0) {
+      managedLinks.forEach((node) => node.remove());
+    }
     return;
   }
 

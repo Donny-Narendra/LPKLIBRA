@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  areSiteBrandingsEqual,
   BRANDING_UPDATED_EVENT,
   DEFAULT_SITE_BRANDING,
   getSiteBranding,
@@ -409,10 +410,15 @@ export function useSiteBranding() {
   useEffect(() => {
     let active = true;
 
+    const applyNextBranding = (rawNext) => {
+      const next = getSiteBranding(rawNext);
+      setBranding((prev) => (areSiteBrandingsEqual(prev, next) ? prev : next));
+    };
+
     const handleUpdated = (event) => {
       if (!active) return;
       if (event?.detail) {
-        setBranding(getSiteBranding(event.detail));
+        applyNextBranding(event.detail);
       }
     };
 
@@ -423,7 +429,7 @@ export function useSiteBranding() {
     fetchPublishedPublicContent().then((snapshot) => {
       if (!active) return;
       if (snapshot && (snapshot.published || snapshot.branding)) {
-        setBranding(getSiteBranding(snapshot));
+        applyNextBranding(snapshot);
       }
     });
 

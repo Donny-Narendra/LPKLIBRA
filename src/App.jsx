@@ -22,7 +22,7 @@ import {
   setPortalSession,
 } from './lib/portalStorage';
 import { ROLE_HOME_MAP } from './lib/syncEngine';
-import { syncDocumentFavicons, writeCachedSiteBranding } from './lib/branding';
+import { syncDocumentFavicons } from './lib/branding';
 import { useSiteBranding } from './lib/publicContent';
 
 function ScrollToTop() {
@@ -117,13 +117,15 @@ function ProtectedPortalRoute({ allowedRole, sessionUser, onSessionResolved, chi
 export default function App() {
   const { pathname } = useLocation();
   const siteBranding = useSiteBranding();
+  const effectiveFaviconUrl = siteBranding?.effectiveFaviconUrl || '';
 
-  // Sinkronkan metadata branding ke cache lokal non-sensitif & perbarui <link rel="icon"> DOM saat navigasi SPA.
+  // Perbarui <link rel="icon"> DOM secara idempoten hanya saat URL favicon aktif berubah.
   useEffect(() => {
-    if (!siteBranding) return;
-    writeCachedSiteBranding(siteBranding);
-    syncDocumentFavicons(siteBranding);
-  }, [siteBranding, pathname]);
+    syncDocumentFavicons({
+      faviconUrl: effectiveFaviconUrl,
+      useLogoAsFavicon: false,
+    });
+  }, [effectiveFaviconUrl]);
 
   const isPortalRoute =
     pathname.startsWith('/portal') ||
