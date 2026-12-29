@@ -113,6 +113,14 @@ function BookIcon() {
   );
 }
 
+function ProfileIcon() {
+  return (
+    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.9} viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+    </svg>
+  );
+}
+
 function AwardIcon() {
   return (
     <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.9} viewBox="0 0 24 24">
@@ -345,6 +353,13 @@ export default function StudentDashboard({ user, onLogoutComplete }) {
       shortLabel: 'Sertifikat',
       icon: <AwardIcon />,
       badge: portalData.certificates.length,
+    },
+    {
+      id: 'profile',
+      label: 'Profil & Keamanan',
+      shortLabel: 'Profil',
+      icon: <ProfileIcon />,
+      to: '/siswa/profil',
     },
   ];
 

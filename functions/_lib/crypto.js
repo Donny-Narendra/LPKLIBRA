@@ -317,3 +317,37 @@ export async function computeBlindIndex(value, hmacKeyB64) {
 
   return bytesToHex(new Uint8Array(signature));
 }
+
+/**
+ * Normalisasi jawaban pertanyaan rahasia sebelum hashing/verifikasi:
+ * trim, ubah ke huruf kecil, dan seragamkan spasi beruntun menjadi satu spasi.
+ */
+export function normalizeSecretAnswer(answer) {
+  if (typeof answer !== 'string') {
+    return '';
+  }
+  return answer.trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+/**
+ * Hash satu arah jawaban pertanyaan rahasia dengan PBKDF2-SHA256 + salt acak
+ * setelah dinormalisasi.
+ */
+export async function hashSecretAnswer(answer) {
+  const normalized = normalizeSecretAnswer(answer);
+  if (normalized.length === 0) {
+    throw new Error('Jawaban pertanyaan rahasia tidak boleh kosong.');
+  }
+  return hashPassword(normalized);
+}
+
+/**
+ * Verifikasi jawaban pertanyaan rahasia secara constant-time menggunakan PBKDF2-SHA256.
+ */
+export async function verifySecretAnswer(answer, storedHash) {
+  const normalized = normalizeSecretAnswer(answer);
+  if (normalized.length === 0) {
+    return false;
+  }
+  return verifyPassword(normalized, storedHash);
+}

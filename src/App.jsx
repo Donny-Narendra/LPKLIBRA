@@ -14,6 +14,7 @@ import LoginPage from './pages/LoginPage';
 import StudentDashboard from './pages/portal/StudentDashboard';
 import InstructorDashboard from './pages/portal/InstructorDashboard';
 import AdminDashboard from './pages/portal/AdminDashboard';
+import ProfileSecurityPage from './pages/portal/ProfileSecurityPage';
 import { portalGet } from './lib/portalApi';
 import {
   clearAllPortalCaches,
@@ -113,7 +114,11 @@ function ProtectedPortalRoute({ allowedRole, sessionUser, onSessionResolved, chi
 
 export default function App() {
   const { pathname } = useLocation();
-  const isPortalRoute = pathname.startsWith('/portal');
+  const isPortalRoute =
+    pathname.startsWith('/portal') ||
+    pathname === '/admin/profil' ||
+    pathname === '/instruktur/profil' ||
+    pathname === '/siswa/profil';
   const [sessionUser, setSessionUser] = useState(() => readPortalSession());
 
   function handleLogoutComplete() {
@@ -140,6 +145,24 @@ export default function App() {
             }
           />
           <Route
+            path="/siswa/profil"
+            element={
+              <ProtectedPortalRoute
+                allowedRole="siswa"
+                sessionUser={sessionUser}
+                onSessionResolved={setSessionUser}
+              >
+                {(user) => (
+                  <ProfileSecurityPage
+                    user={user}
+                    onUserUpdated={setSessionUser}
+                    onLogoutComplete={handleLogoutComplete}
+                  />
+                )}
+              </ProtectedPortalRoute>
+            }
+          />
+          <Route
             path="/portal/instruktur"
             element={
               <ProtectedPortalRoute
@@ -154,6 +177,24 @@ export default function App() {
             }
           />
           <Route
+            path="/instruktur/profil"
+            element={
+              <ProtectedPortalRoute
+                allowedRole="instruktur"
+                sessionUser={sessionUser}
+                onSessionResolved={setSessionUser}
+              >
+                {(user) => (
+                  <ProfileSecurityPage
+                    user={user}
+                    onUserUpdated={setSessionUser}
+                    onLogoutComplete={handleLogoutComplete}
+                  />
+                )}
+              </ProtectedPortalRoute>
+            }
+          />
+          <Route
             path="/portal/admin"
             element={
               <ProtectedPortalRoute
@@ -163,6 +204,24 @@ export default function App() {
               >
                 {(user) => (
                   <AdminDashboard user={user} onLogoutComplete={handleLogoutComplete} />
+                )}
+              </ProtectedPortalRoute>
+            }
+          />
+          <Route
+            path="/admin/profil"
+            element={
+              <ProtectedPortalRoute
+                allowedRole="admin"
+                sessionUser={sessionUser}
+                onSessionResolved={setSessionUser}
+              >
+                {(user) => (
+                  <ProfileSecurityPage
+                    user={user}
+                    onUserUpdated={setSessionUser}
+                    onLogoutComplete={handleLogoutComplete}
+                  />
                 )}
               </ProtectedPortalRoute>
             }

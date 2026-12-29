@@ -90,9 +90,17 @@ export function setPortalSession(user, isLabComputer = false) {
   const localStore = getBrowserStorage('local');
   const sessionStore = getBrowserStorage('session');
 
+  const safeAvatarUrl =
+    typeof user?.avatar_url === 'string'
+      ? user.avatar_url.trim()
+      : typeof user?.avatarUrl === 'string'
+        ? user.avatarUrl.trim()
+        : '';
+
   const displayPayload = JSON.stringify({
     displayName: String(user.display_name || user.login_id || 'Pengguna'),
     role: String(user.role || ''),
+    avatarUrl: safeAvatarUrl,
   });
 
   if (useLab) {
@@ -108,6 +116,7 @@ export function setPortalSession(user, isLabComputer = false) {
         login_id: user.login_id,
         role: user.role,
         display_name: user.display_name,
+        avatar_url: safeAvatarUrl,
         lab: true,
       })
     );
@@ -125,11 +134,32 @@ export function setPortalSession(user, isLabComputer = false) {
         login_id: user.login_id,
         role: user.role,
         display_name: user.display_name,
+        avatar_url: safeAvatarUrl,
         lab: false,
       })
     );
     safeSet(localStore, DISPLAY_KEY, displayPayload);
   }
+}
+
+/**
+ * Memperbarui metadata tampilan ringan (nama tampilan / avatarUrl) pada sesi tersimpan
+ * tanpa menyentuh cache data akademik lainnya.
+ */
+export function updatePortalSessionMeta({ display_name, avatar_url } = {}) {
+  const existing = readPortalSession();
+  if (!existing) return null;
+  const nextUser = {
+    ...existing,
+    display_name:
+      typeof display_name === 'string' && display_name.trim()
+        ? display_name.trim()
+        : existing.display_name,
+    avatar_url:
+      typeof avatar_url === 'string' ? avatar_url.trim() : existing.avatar_url || '',
+  };
+  setPortalSession(nextUser, existing.lab);
+  return nextUser;
 }
 
 /**
@@ -153,12 +183,13 @@ export function readPortalSession() {
     login_id: String(parsed.login_id || ''),
     role: String(parsed.role),
     display_name: String(parsed.display_name || ''),
+    avatar_url: typeof parsed.avatar_url === 'string' ? parsed.avatar_url : '',
     lab: Boolean(parsed.lab || safeGet(sessionStore, MODE_KEY) === 'lab'),
   };
 }
 
 /**
- * Membaca metadata tampilan ringan non-sensitif (`displayName` & `role` saja)
+ * Membaca metadata tampilan ringan non-sensitif (`displayName`, `role`, `avatarUrl`)
  * secara sinkron untuk Navbar publik (0 API call, 0 Read D1).
  */
 export function readPortalDisplaySession() {
@@ -180,6 +211,10 @@ export function readPortalDisplaySession() {
     return {
       displayName: parsedDisplay.displayName.trim(),
       role: parsedDisplay.role,
+      avatarUrl:
+        typeof parsedDisplay.avatarUrl === 'string'
+          ? parsedDisplay.avatarUrl.trim()
+          : '',
     };
   }
 
@@ -191,6 +226,7 @@ export function readPortalDisplaySession() {
       return {
         displayName: fallbackName,
         role: legacySession.role,
+        avatarUrl: legacySession.avatar_url || '',
       };
     }
   }

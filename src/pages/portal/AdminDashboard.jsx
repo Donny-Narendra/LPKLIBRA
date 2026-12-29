@@ -85,6 +85,14 @@ function AuditIcon() {
   );
 }
 
+function ProfileIcon() {
+  return (
+    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.9} viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+    </svg>
+  );
+}
+
 export default function AdminDashboard({ user, onLogoutComplete }) {
   const navigate = useNavigate();
   const mountedRef = useRef(true);
@@ -738,6 +746,7 @@ export default function AdminDashboard({ user, onLogoutComplete }) {
     { id: 'certificates', label: 'Cari Sertifikat', shortLabel: 'Sertifikat', icon: <CertIcon /> },
     { id: 'contents', label: 'Konten Publik', shortLabel: 'Konten', icon: <ContentIcon /> },
     { id: 'audit', label: 'Audit Kuota D1', shortLabel: 'Audit', icon: <AuditIcon /> },
+    { id: 'profile', label: 'Profil & Keamanan', shortLabel: 'Profil', icon: <ProfileIcon />, to: '/admin/profil' },
   ];
 
   return (

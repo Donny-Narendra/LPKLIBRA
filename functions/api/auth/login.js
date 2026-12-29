@@ -73,7 +73,7 @@ export async function onRequestPost({ request, env }) {
     // Tepat 1 Read D1 melalui indeks unik idx_users_login_id; 0 Write (tanpa last_active/log).
     const user = await d1
       .prepare(
-        'SELECT id, login_id, role, display_name, password_hash, is_active FROM users WHERE login_id = ? LIMIT 1'
+        'SELECT id, login_id, role, display_name, avatar_url, password_hash, is_active FROM users WHERE login_id = ? LIMIT 1'
       )
       .bind(cleanLoginId)
       .first();
@@ -119,6 +119,7 @@ export async function onRequestPost({ request, env }) {
           login_id: user.login_id,
           role: user.role,
           display_name: user.display_name,
+          avatar_url: user.avatar_url || '',
           lab: isLab,
         },
       },

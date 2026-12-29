@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { buildCloudinaryUrl, isCloudinaryUploadUrl } from '../lib/cloudinaryImage';
 import { portalPost } from '../lib/portalApi';
 import { clearD1AuditLog } from '../lib/d1AuditLog';
 import { clearAllPortalCaches } from '../lib/portalStorage';
@@ -70,8 +71,32 @@ export default function PortalLayout({
 }) {
   const navigate = useNavigate();
   const [loggingOut, setLoggingOut] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
 
   const roleLabel = ROLE_LABELS[user?.role] || 'Pengguna';
+  const rawAvatarUrl = user?.avatar_url || user?.avatarUrl || '';
+  const avatarSrc =
+    !avatarFailed && rawAvatarUrl && isCloudinaryUploadUrl(rawAvatarUrl)
+      ? buildCloudinaryUrl(rawAvatarUrl, { width: 96, ratio: '1:1' })
+      : '';
+  const initialChar = (user?.display_name || user?.login_id || 'P')
+    .trim()
+    .charAt(0)
+    .toUpperCase();
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [rawAvatarUrl]);
+
+  function handleNavItemClick(item) {
+    if (item?.to) {
+      navigate(item.to);
+      return;
+    }
+    if (onTabChange) {
+      onTabChange(item.id);
+    }
+  }
 
   async function handleLogout() {
     if (loggingOut) return;
@@ -112,11 +137,32 @@ export default function PortalLayout({
         </div>
 
         <div className="px-5 py-4 border-b border-white/10">
-          <div className="text-xs text-white/65 mb-1">Selamat datang,</div>
-          <div className="font-semibold text-sm text-white truncate">
-            {user?.display_name || user?.login_id || 'Pengguna'}
+          <div className="flex items-center gap-3">
+            {avatarSrc ? (
+              <img
+                src={avatarSrc}
+                alt={user?.display_name || 'Foto profil'}
+                width={40}
+                height={40}
+                onError={() => setAvatarFailed(true)}
+                className="w-10 h-10 rounded-full object-cover border-2 border-white/25 shrink-0 bg-white/10"
+              />
+            ) : (
+              <span
+                aria-hidden="true"
+                className="w-10 h-10 rounded-full bg-cta-terracotta text-white font-display font-extrabold text-sm flex items-center justify-center shrink-0 border-2 border-white/20"
+              >
+                {initialChar}
+              </span>
+            )}
+            <div className="min-w-0">
+              <div className="text-xs text-white/65">Selamat datang,</div>
+              <div className="font-semibold text-sm text-white truncate">
+                {user?.display_name || user?.login_id || 'Pengguna'}
+              </div>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5 mt-2">
+          <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/15 text-white">
               {roleLabel}
             </span>
@@ -136,7 +182,7 @@ export default function PortalLayout({
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => onTabChange && onTabChange(item.id)}
+                  onClick={() => handleNavItemClick(item)}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-left ${
                     isActive
                       ? 'bg-white text-navy-primary font-semibold shadow-sm'
@@ -187,9 +233,20 @@ export default function PortalLayout({
                   title="Tinjau Beranda Publik"
                   className="inline-flex items-center gap-2 hover:opacity-85 transition"
                 >
-                  <span className="w-7 h-7 rounded-lg bg-navy-primary text-white font-display font-extrabold text-xs flex items-center justify-center">
-                    LL
-                  </span>
+                  {avatarSrc ? (
+                    <img
+                      src={avatarSrc}
+                      alt={user?.display_name || 'Foto profil'}
+                      width={28}
+                      height={28}
+                      onError={() => setAvatarFailed(true)}
+                      className="w-7 h-7 rounded-full object-cover border border-warm-border shrink-0"
+                    />
+                  ) : (
+                    <span className="w-7 h-7 rounded-full bg-cta-terracotta text-white font-display font-extrabold text-xs flex items-center justify-center shrink-0">
+                      {initialChar}
+                    </span>
+                  )}
                   <span className="font-display font-bold text-navy-primary text-sm">
                     LPK Libra
                   </span>
@@ -275,7 +332,7 @@ export default function PortalLayout({
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => onTabChange && onTabChange(item.id)}
+                    onClick={() => handleNavItemClick(item)}
                     className={`relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-semibold transition ${
                       navItems.length > 4 ? 'shrink-0 min-w-[68px] px-2' : 'px-1'
                     } ${
