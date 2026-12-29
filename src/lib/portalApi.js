@@ -97,7 +97,8 @@ export async function portalRequest(url, options = {}) {
       if (
         response.status === 401 &&
         !String(url).includes('/api/auth/login') &&
-        !String(url).includes('/api/parent/')
+        !String(url).includes('/api/parent/') &&
+        data?.code !== 'INVALID_ADMIN_PASSWORD'
       ) {
         clearAllPortalCaches();
       }

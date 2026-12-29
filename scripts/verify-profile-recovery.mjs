@@ -63,6 +63,12 @@ const TEST_USER = {
   original_password: 'LibraSiswa!2026',
   temp_password_1: 'SandiBaruUji!2026',
   temp_password_2: 'SandiResetUji!2026',
+  admin_reset_password: 'AdminTempPwd!2026',
+};
+
+const TEST_ADMIN = {
+  login_id: 'admin@lpklibra.com',
+  password: 'LibraAdminDev!2026',
 };
 
 function getWranglerSpawnSpec(args) {
@@ -385,9 +391,10 @@ async function main() {
     logPass('5. Ganti Password', '1 Read, 1 Write D1; login dengan password baru berhasil.');
 
     // 6. Alur Lupa Password (step 1 + step 2 case/whitespace insensitive + rate limit 429)
+    const runTag = (Date.now() % 200) + 20;
     const fpFiktif = await apiFetch('/api/auth/forgot-password/question', {
       method: 'POST',
-      headers: { 'CF-Connecting-IP': '10.10.0.1' },
+      headers: { 'CF-Connecting-IP': `10.10.${runTag}.1` },
       body: { login_id: 'tidak-ada@lpklibra.com' },
     });
     assert.equal(fpFiktif.status, 200);
@@ -396,7 +403,7 @@ async function main() {
 
     const fpQuestion = await apiFetch('/api/auth/forgot-password/question', {
       method: 'POST',
-      headers: { 'CF-Connecting-IP': '10.10.0.2' },
+      headers: { 'CF-Connecting-IP': `10.10.${runTag}.2` },
       body: { login_id: TEST_USER.login_id },
     });
     assert.equal(fpQuestion.status, 200);
@@ -405,7 +412,7 @@ async function main() {
     assert.equal(fpQuestion.json.secret_question, 'Apa nama sekolah dasar pertama Anda?');
 
     // Uji 5x jawaban salah -> percobaan ke-6 memicu HTTP 429 dengan 0 Read & 0 Write D1
-    const rateLimitIp = '10.10.0.99';
+    const rateLimitIp = `10.10.${runTag}.99`;
     for (let i = 1; i <= 5; i += 1) {
       const wrongReset = await apiFetch('/api/auth/forgot-password/reset', {
         method: 'POST',
@@ -435,7 +442,7 @@ async function main() {
     // Reset dengan IP lain + jawaban beda kapital & spasi berlebih -> BERHASIL
     const okReset = await apiFetch('/api/auth/forgot-password/reset', {
       method: 'POST',
-      headers: { 'CF-Connecting-IP': '10.10.0.100' },
+      headers: { 'CF-Connecting-IP': `10.10.${runTag}.100` },
       body: {
         login_id: TEST_USER.login_id,
         secret_answer: '   sdn   1    NGAWI  ',
@@ -457,6 +464,182 @@ async function main() {
     logPass(
       '6. Lupa Password & Rate Limit Edge Cache',
       '5x jawaban salah ditolak 400 -> ke-6 HTTP 429 (0 Read/0 Write); jawaban beda kapital/spasi berhasil reset & login baru sukses.'
+    );
+
+    // 7. Pengujian Pencegahan Ekstra Reset Password Manual oleh Admin
+    // 7a. Non-admin (siswa) ditolak HTTP 403 (0 Read, 0 Write D1)
+    const studentCookie = loginAfterReset.cookie;
+    const nonAdminReset = await apiFetch('/api/admin/users/reset-password', {
+      method: 'POST',
+      cookie: studentCookie,
+      body: {
+        user_id: originalUserRow.id,
+        confirm_login_id: TEST_USER.login_id,
+        admin_password: TEST_ADMIN.password,
+        new_password: TEST_USER.admin_reset_password,
+        clear_secret_question: true,
+        acknowledged_risk: true,
+      },
+    });
+    assert.equal(nonAdminReset.status, 403, 'Non-admin harus ditolak HTTP 403');
+    assert.equal(nonAdminReset.d1Reads, 0, 'Penolakan RBAC 403 harus 0 Read D1');
+    assert.equal(nonAdminReset.d1Writes, 0, 'Penolakan RBAC 403 harus 0 Write D1');
+
+    // Login sebagai Admin
+    const adminLogin = await apiFetch('/api/auth/login', {
+      method: 'POST',
+      body: { login_id: TEST_ADMIN.login_id, password: TEST_ADMIN.password },
+    });
+    assert.equal(adminLogin.status, 200, 'Login Admin gagal.');
+    const adminCookie = adminLogin.cookie;
+    const adminId = adminLogin.json.user.id;
+
+    // 7b. Admin mencoba mereset akun sendiri -> ditolak HTTP 400 (0 Read, 0 Write D1)
+    const selfReset = await apiFetch('/api/admin/users/reset-password', {
+      method: 'POST',
+      cookie: adminCookie,
+      body: {
+        user_id: adminId,
+        confirm_login_id: TEST_ADMIN.login_id,
+        admin_password: TEST_ADMIN.password,
+        new_password: TEST_USER.admin_reset_password,
+        clear_secret_question: true,
+        acknowledged_risk: true,
+      },
+    });
+    assert.equal(selfReset.status, 400, 'Admin mereset dirinya sendiri harus ditolak HTTP 400');
+    assert.equal(selfReset.d1Reads, 0, 'Tolak self-reset harus 0 Read D1');
+    assert.equal(selfReset.d1Writes, 0, 'Tolak self-reset harus 0 Write D1');
+
+    // 7c. acknowledged_risk: false -> ditolak HTTP 400 (0 Read, 0 Write D1)
+    const noAckReset = await apiFetch('/api/admin/users/reset-password', {
+      method: 'POST',
+      cookie: adminCookie,
+      body: {
+        user_id: originalUserRow.id,
+        confirm_login_id: TEST_USER.login_id,
+        admin_password: TEST_ADMIN.password,
+        new_password: TEST_USER.admin_reset_password,
+        clear_secret_question: true,
+        acknowledged_risk: false,
+      },
+    });
+    assert.equal(noAckReset.status, 400, 'acknowledged_risk: false harus ditolak HTTP 400');
+    assert.equal(noAckReset.d1Reads, 0, 'Tolak acknowledged_risk: false harus 0 Read D1');
+    assert.equal(noAckReset.d1Writes, 0, 'Tolak acknowledged_risk: false harus 0 Write D1');
+
+    // 7d. confirm_login_id salah -> ditolak HTTP 400 (0 Write D1)
+    const wrongConfirmReset = await apiFetch('/api/admin/users/reset-password', {
+      method: 'POST',
+      cookie: adminCookie,
+      headers: { 'CF-Connecting-IP': `10.20.${runTag}.1` },
+      body: {
+        user_id: originalUserRow.id,
+        confirm_login_id: 'salah@siswa.lpklibra.com',
+        admin_password: TEST_ADMIN.password,
+        new_password: TEST_USER.admin_reset_password,
+        clear_secret_question: true,
+        acknowledged_risk: true,
+      },
+    });
+    assert.equal(wrongConfirmReset.status, 400, 'confirm_login_id salah harus ditolak HTTP 400');
+    assert.equal(wrongConfirmReset.d1Writes, 0, 'confirm_login_id salah harus 0 Write D1');
+
+    // 7e. 5x admin_password salah -> ditolak HTTP 401 (0 Write), percobaan ke-6 memicu HTTP 429 (0 Read, 0 Write)
+    const adminRlIp = `10.20.${runTag}.99`;
+    for (let i = 1; i <= 5; i += 1) {
+      const badAdminPwd = await apiFetch('/api/admin/users/reset-password', {
+        method: 'POST',
+        cookie: adminCookie,
+        headers: { 'CF-Connecting-IP': adminRlIp },
+        body: {
+          user_id: originalUserRow.id,
+          confirm_login_id: TEST_USER.login_id,
+          admin_password: `AdminSalah!${i}`,
+          new_password: TEST_USER.admin_reset_password,
+          clear_secret_question: true,
+          acknowledged_risk: true,
+        },
+      });
+      assert.equal(badAdminPwd.status, 401, `admin_password salah #${i} harus HTTP 401`);
+      assert.equal(badAdminPwd.json.code, 'INVALID_ADMIN_PASSWORD');
+      assert.equal(badAdminPwd.d1Writes, 0, 'admin_password salah harus 0 Write D1');
+    }
+    const adminBlocked = await apiFetch('/api/admin/users/reset-password', {
+      method: 'POST',
+      cookie: adminCookie,
+      headers: { 'CF-Connecting-IP': adminRlIp },
+      body: {
+        user_id: originalUserRow.id,
+        confirm_login_id: TEST_USER.login_id,
+        admin_password: TEST_ADMIN.password,
+        new_password: TEST_USER.admin_reset_password,
+        clear_secret_question: true,
+        acknowledged_risk: true,
+      },
+    });
+    assert.equal(adminBlocked.status, 429, 'Percobaan ke-6 setelah 5x salah harus HTTP 429');
+    assert.equal(adminBlocked.d1Reads, 0, 'Admin rate-limit 429 harus 0 Read D1');
+    assert.equal(adminBlocked.d1Writes, 0, 'Admin rate-limit 429 harus 0 Write D1');
+
+    // 7f. Reset valid oleh Admin dengan semua 4 lapis terpenuhi (clear_secret_question: true)
+    const validAdminReset = await apiFetch('/api/admin/users/reset-password', {
+      method: 'POST',
+      cookie: adminCookie,
+      headers: { 'CF-Connecting-IP': `10.20.${runTag}.100` },
+      body: {
+        user_id: originalUserRow.id,
+        confirm_login_id: `  ${TEST_USER.login_id.toUpperCase()}  `,
+        admin_password: TEST_ADMIN.password,
+        new_password: TEST_USER.admin_reset_password,
+        clear_secret_question: true,
+        acknowledged_risk: true,
+      },
+    });
+    assert.equal(
+      validAdminReset.status,
+      200,
+      `Reset valid oleh Admin gagal: ${JSON.stringify(validAdminReset.json)}`
+    );
+    assert.equal(validAdminReset.json.ok, true);
+    assert.equal(validAdminReset.json.user_id, originalUserRow.id);
+    assert.equal(validAdminReset.json.login_id, TEST_USER.login_id);
+    assert.equal(validAdminReset.json.cleared_secret_question, true);
+    assert.equal('password_hash' in validAdminReset.json, false);
+    assert.equal('admin_password' in validAdminReset.json, false);
+    assert.equal('new_password' in validAdminReset.json, false);
+    assert.ok(
+      validAdminReset.d1Reads <= 3,
+      `d1Reads reset Admin terlalu tinggi: ${validAdminReset.d1Reads}`
+    );
+    assert.equal(validAdminReset.d1Writes, 1, 'Reset Admin harus tepat 1 Write D1');
+
+    // Verifikasi secret_question & secret_answer_hash di D1 menjadi NULL
+    const [afterAdminResetRow] = runD1Json(
+      `SELECT secret_question, secret_answer_hash FROM users WHERE id = '${originalUserRow.id}' LIMIT 1;`
+    );
+    assert.equal(afterAdminResetRow.secret_question, null, 'secret_question harus NULL');
+    assert.equal(afterAdminResetRow.secret_answer_hash, null, 'secret_answer_hash harus NULL');
+
+    // Verifikasi password lama ditolak & password baru dari Admin berhasil login
+    const oldPwdLogin = await apiFetch('/api/auth/login', {
+      method: 'POST',
+      body: { login_id: TEST_USER.login_id, password: TEST_USER.temp_password_2 },
+    });
+    assert.equal(oldPwdLogin.status, 401, 'Password lama seharusnya ditolak setelah reset Admin.');
+
+    const newAdminPwdLogin = await apiFetch('/api/auth/login', {
+      method: 'POST',
+      body: { login_id: TEST_USER.login_id, password: TEST_USER.admin_reset_password },
+    });
+    assert.equal(
+      newAdminPwdLogin.status,
+      200,
+      'Login dengan password sementara dari Admin seharusnya berhasil.'
+    );
+    logPass(
+      '7. Admin Reset Password (4 Lapis Pencegahan)',
+      `Non-admin 403, self-reset 400, no-ack 400, wrong-confirm 400, 5x wrong admin_pwd -> 429 (0R/0W); reset valid 200 (${validAdminReset.d1Reads}R/${validAdminReset.d1Writes}W), secret_question=NULL, login baru sukses.`
     );
   } finally {
     // Cleanup: kembalikan baris user uji ke kondisi semula

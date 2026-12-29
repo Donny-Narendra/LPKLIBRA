@@ -5,6 +5,7 @@ import AdminCertIssuePanel from '../../components/admin/AdminCertIssuePanel';
 import AdminPublicContentPanel from '../../components/admin/AdminPublicContentPanel';
 import AdminQuotaAuditPanel from '../../components/admin/AdminQuotaAuditPanel';
 import AdminStudentProgressModal from '../../components/progress/AdminStudentProgressModal';
+import AdminResetPasswordModal from '../../components/admin/AdminResetPasswordModal';
 import { clearD1AuditLog } from '../../lib/d1AuditLog';
 import {
   detectLegacyLocalUsers,
@@ -125,6 +126,7 @@ export default function AdminDashboard({ user, onLogoutComplete }) {
   const [creatingUser, setCreatingUser] = useState(false);
   const [createUserNotice, setCreateUserNotice] = useState(null);
   const [progressModalStudent, setProgressModalStudent] = useState(null);
+  const [resetPasswordUser, setResetPasswordUser] = useState(null);
 
   // 3. State Tab Kelas & Angkatan (lazy)
   const [classesLoaded, setClassesLoaded] = useState(false);
@@ -1149,17 +1151,28 @@ export default function AdminDashboard({ user, onLogoutComplete }) {
                           </span>
                         </td>
                         <td className="px-4 py-3">
-                          {u.role === 'siswa' ? (
-                            <button
-                              type="button"
-                              onClick={() => setProgressModalStudent(u)}
-                              className="px-3 py-1.5 rounded-xl bg-navy-primary hover:bg-navy-dark text-white text-xs font-semibold whitespace-nowrap transition"
-                            >
-                              Progres &amp; Pembayaran
-                            </button>
-                          ) : (
-                            <span className="text-xs text-slate-400">-</span>
-                          )}
+                          <div className="flex flex-wrap items-center gap-2">
+                            {u.role === 'siswa' && (
+                              <button
+                                type="button"
+                                onClick={() => setProgressModalStudent(u)}
+                                className="px-3 py-1.5 rounded-xl bg-navy-primary hover:bg-navy-dark text-white text-xs font-semibold whitespace-nowrap transition"
+                              >
+                                Progres &amp; Pembayaran
+                              </button>
+                            )}
+                            {u.id !== user?.id ? (
+                              <button
+                                type="button"
+                                onClick={() => setResetPasswordUser(u)}
+                                className="px-3 py-1.5 rounded-xl border border-cta-terracotta/40 bg-cta-terracottaSoft hover:bg-cta-terracotta hover:text-white text-cta-terracottaDark text-xs font-semibold whitespace-nowrap transition"
+                              >
+                                Reset Password
+                              </button>
+                            ) : (
+                              <span className="text-xs text-slate-400 italic">Akun Anda</span>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ))
@@ -1757,6 +1770,28 @@ export default function AdminDashboard({ user, onLogoutComplete }) {
         <AdminStudentProgressModal
           student={progressModalStudent}
           onClose={() => setProgressModalStudent(null)}
+        />
+      )}
+
+      {resetPasswordUser && (
+        <AdminResetPasswordModal
+          targetUser={resetPasswordUser}
+          onClose={() => setResetPasswordUser(null)}
+          onResetSuccess={(resetData) => {
+            if (!resetData?.user_id) return;
+            setUsersList((prev) =>
+              prev.map((row) =>
+                row.id === resetData.user_id
+                  ? {
+                      ...row,
+                      row_version: resetData.row_version ?? Number(row.row_version || 1) + 1,
+                    }
+                  : row
+              )
+            );
+          }}
+          onUnauthorized={handleUnauthorized}
+          onMetricBadge={handleMetricBadge}
         />
       )}
     </PortalLayout>
