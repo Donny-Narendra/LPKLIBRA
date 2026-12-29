@@ -11,9 +11,19 @@
 
 import { AuthError, jsonResponse, requireAuth } from '../../_lib/auth.js';
 
-const CLOUDINARY_ALLOWED_FORMATS = 'jpg,jpeg,png,webp,avif';
-const CLOUDINARY_FOLDER = 'lpklibra/konten';
-const CLOUDINARY_TRANSFORMATION = 'c_limit,w_1600,h_1600,q_auto:good';
+const CONTENT_PRESET = {
+  purpose: 'content',
+  allowed_formats: 'jpg,jpeg,png,webp,avif',
+  folder: 'lpklibra/konten',
+  transformation: 'c_limit,w_1600,h_1600,q_auto:good',
+};
+
+const BRANDING_PRESET = {
+  purpose: 'branding',
+  allowed_formats: 'png,webp,jpg,jpeg,avif',
+  folder: 'lpklibra/branding',
+  transformation: 'c_limit,w_512,h_512,q_auto:best',
+};
 
 async function sha1Hex(input) {
   const bytes = new TextEncoder().encode(input);
@@ -21,6 +31,21 @@ async function sha1Hex(input) {
   return Array.from(new Uint8Array(digest))
     .map((byte) => byte.toString(16).padStart(2, '0'))
     .join('');
+}
+
+async function resolveUploadPreset(request) {
+  try {
+    const contentType = (request.headers.get('content-type') || '').toLowerCase();
+    if (contentType.includes('application/json')) {
+      const body = await request.json();
+      if (body && typeof body.purpose === 'string' && body.purpose.trim().toLowerCase() === 'branding') {
+        return BRANDING_PRESET;
+      }
+    }
+  } catch {
+    // Abaikan body kosong atau non-JSON; gunakan preset konten standar.
+  }
+  return CONTENT_PRESET;
 }
 
 export async function onRequestPost({ request, env }) {
@@ -35,6 +60,8 @@ export async function onRequestPost({ request, env }) {
       { status: 500, d1Metrics: { reads: 0, writes: 0 } }
     );
   }
+
+  const preset = await resolveUploadPreset(request);
 
   const cloudName =
     typeof env?.CLOUDINARY_CLOUD_NAME === 'string' ? env.CLOUDINARY_CLOUD_NAME.trim() : '';
@@ -56,10 +83,10 @@ export async function onRequestPost({ request, env }) {
 
   const timestamp = Math.floor(Date.now() / 1000);
   const signedParams = {
-    allowed_formats: CLOUDINARY_ALLOWED_FORMATS,
-    folder: CLOUDINARY_FOLDER,
+    allowed_formats: preset.allowed_formats,
+    folder: preset.folder,
     timestamp,
-    transformation: CLOUDINARY_TRANSFORMATION,
+    transformation: preset.transformation,
   };
 
   // Urutkan parameter secara alfabetis sebelum digabung dengan apiSecret dan di-hash SHA-1 hex lowercase.
@@ -74,12 +101,13 @@ export async function onRequestPost({ request, env }) {
 
     return jsonResponse(
       {
+        purpose: preset.purpose,
         cloudName,
         apiKey,
         timestamp,
-        folder: CLOUDINARY_FOLDER,
-        allowed_formats: CLOUDINARY_ALLOWED_FORMATS,
-        transformation: CLOUDINARY_TRANSFORMATION,
+        folder: preset.folder,
+        allowed_formats: preset.allowed_formats,
+        transformation: preset.transformation,
         signature,
       },
       { status: 200, d1Metrics: { reads: 0, writes: 0 } }

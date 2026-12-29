@@ -13,7 +13,8 @@
     "test:phase2": "node scripts/verify-phase2.mjs",
     "test:phase3": "node scripts/verify-phase3.mjs",
     "test:progress": "node scripts/verify-progress-kpi.mjs",
-    "test:profile": "node scripts/verify-profile-recovery.mjs"
+    "test:profile": "node scripts/verify-profile-recovery.mjs",
+    "test:branding": "node scripts/verify-branding.mjs"
   },
   "dependencies": {
     "jspdf": "^4.2.1",

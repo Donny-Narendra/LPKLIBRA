@@ -1,4 +1,12 @@
 import { useEffect, useState } from 'react';
+import {
+  BRANDING_UPDATED_EVENT,
+  DEFAULT_SITE_BRANDING,
+  getSiteBranding,
+  readCachedSiteBranding,
+  SITE_BRANDING_SLUG,
+  writeCachedSiteBranding,
+} from './branding';
 
 const EMPTY_ITEMS = Object.freeze({
   blog: [],
@@ -15,6 +23,7 @@ const EMPTY_SNAPSHOT = Object.freeze({
   published: false,
   publish_version: 0,
   published_at: null,
+  branding: null,
   items: EMPTY_ITEMS,
 });
 
@@ -25,26 +34,45 @@ function toArray(value) {
   return Array.isArray(value) ? value : [];
 }
 
+function filterPublicBucket(value) {
+  return toArray(value).filter((item) => item && item.slug !== SITE_BRANDING_SLUG);
+}
+
+function findBrandingInRawItems(rawItems) {
+  for (const value of Object.values(rawItems)) {
+    if (Array.isArray(value)) {
+      const found = value.find((item) => item && item.slug === SITE_BRANDING_SLUG);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
 function normalizeSnapshot(payload) {
   if (!payload || typeof payload !== 'object') {
     return EMPTY_SNAPSHOT;
   }
 
   const rawItems = payload.items && typeof payload.items === 'object' ? payload.items : {};
+  const branding =
+    payload.branding && typeof payload.branding === 'object'
+      ? payload.branding
+      : findBrandingInRawItems(rawItems);
 
   return {
     published: Boolean(payload.published),
     publish_version: Number(payload.publish_version) || 0,
     published_at: typeof payload.published_at === 'string' ? payload.published_at : null,
+    branding: branding || null,
     items: {
-      blog: toArray(rawItems.blog),
-      kreasi_alumni: toArray(rawItems.kreasi_alumni),
-      custom_project: toArray(rawItems.custom_project),
-      kit_robotika: toArray(rawItems.kit_robotika),
-      promo: toArray(rawItems.promo),
-      paket_harga: toArray(rawItems.paket_harga),
-      testimoni: toArray(rawItems.testimoni),
-      mitra_sekolah: toArray(rawItems.mitra_sekolah),
+      blog: filterPublicBucket(rawItems.blog),
+      kreasi_alumni: filterPublicBucket(rawItems.kreasi_alumni),
+      custom_project: filterPublicBucket(rawItems.custom_project),
+      kit_robotika: filterPublicBucket(rawItems.kit_robotika),
+      promo: filterPublicBucket(rawItems.promo),
+      paket_harga: filterPublicBucket(rawItems.paket_harga),
+      testimoni: filterPublicBucket(rawItems.testimoni),
+      mitra_sekolah: filterPublicBucket(rawItems.mitra_sekolah),
     },
   };
 }
@@ -81,6 +109,9 @@ export function fetchPublishedPublicContent({ force = false } = {}) {
       const payload = await response.json();
       const normalized = normalizeSnapshot(payload);
       cachedSnapshot = normalized;
+      if (normalized.published || normalized.branding) {
+        writeCachedSiteBranding(getSiteBranding(normalized));
+      }
       return normalized;
     } catch {
       return EMPTY_SNAPSHOT;
@@ -360,4 +391,49 @@ export function usePublicContent() {
   }, []);
 
   return snapshot;
+}
+
+/**
+ * Hook React untuk membaca branding situs aktif secara reaktif (0 Read D1).
+ * Membaca dari cache lokal terlebih dahulu agar tanpa kedip, lalu sinkron
+ * dengan snapshot Edge Cache dan event `lpklibra:branding-updated` saat Admin menyimpan.
+ */
+export function useSiteBranding() {
+  const [branding, setBranding] = useState(() => {
+    if (cachedSnapshot && (cachedSnapshot.published || cachedSnapshot.branding)) {
+      return getSiteBranding(cachedSnapshot);
+    }
+    return readCachedSiteBranding() || { ...DEFAULT_SITE_BRANDING };
+  });
+
+  useEffect(() => {
+    let active = true;
+
+    const handleUpdated = (event) => {
+      if (!active) return;
+      if (event?.detail) {
+        setBranding(getSiteBranding(event.detail));
+      }
+    };
+
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener(BRANDING_UPDATED_EVENT, handleUpdated);
+    }
+
+    fetchPublishedPublicContent().then((snapshot) => {
+      if (!active) return;
+      if (snapshot && (snapshot.published || snapshot.branding)) {
+        setBranding(getSiteBranding(snapshot));
+      }
+    });
+
+    return () => {
+      active = false;
+      if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+        window.removeEventListener(BRANDING_UPDATED_EVENT, handleUpdated);
+      }
+    };
+  }, []);
+
+  return branding;
 }

@@ -20,6 +20,7 @@ import {
   normalizePublicPath,
   safeJsonLdStringify,
 } from './_lib/seoHelper.js';
+import { buildFaviconUrl, getSiteBranding } from '../src/lib/branding.js';
 
 const STATIC_EXT_RE =
   /\.(?:js|mjs|css|png|jpe?g|webp|avif|gif|svg|ico|xml|txt|json|woff2?|ttf|eot|map|pdf)$/i;
@@ -34,13 +35,14 @@ function isPrivateNoIndexRoute(pathname) {
   );
 }
 
-function buildHeadInjectionHtml(seo) {
+function buildHeadInjectionHtml(seo, branding) {
+  const siteName = branding?.siteName || 'LPK Libra Ngawi';
   const tags = [
     `<title>${escapeHtml(seo.title)}</title>`,
     `<meta name="description" content="${escapeHtml(seo.description)}" />`,
     `<link rel="canonical" href="${escapeHtml(seo.canonical)}" />`,
     `<meta property="og:type" content="${escapeHtml(seo.ogType || 'website')}" />`,
-    `<meta property="og:site_name" content="LPK Libra Ngawi" />`,
+    `<meta property="og:site_name" content="${escapeHtml(siteName)}" />`,
     `<meta property="og:locale" content="id_ID" />`,
     `<meta property="og:title" content="${escapeHtml(seo.title)}" />`,
     `<meta property="og:description" content="${escapeHtml(seo.description)}" />`,
@@ -49,6 +51,22 @@ function buildHeadInjectionHtml(seo) {
     `<meta name="twitter:title" content="${escapeHtml(seo.title)}" />`,
     `<meta name="twitter:description" content="${escapeHtml(seo.description)}" />`,
   ];
+
+  if (branding?.effectiveFaviconUrl) {
+    const icon48 = buildFaviconUrl(branding.effectiveFaviconUrl, 48, 'png');
+    const icon192 = buildFaviconUrl(branding.effectiveFaviconUrl, 192, 'png');
+    const apple180 = buildFaviconUrl(branding.effectiveFaviconUrl, 180, 'png');
+    if (icon48) {
+      tags.push(`<link rel="icon" type="image/png" sizes="48x48" href="${escapeHtml(icon48)}" />`);
+    }
+    if (icon192) {
+      tags.push(`<link rel="icon" type="image/png" sizes="192x192" href="${escapeHtml(icon192)}" />`);
+    }
+    if (apple180) {
+      tags.push(`<link rel="apple-touch-icon" sizes="180x180" href="${escapeHtml(apple180)}" />`);
+    }
+    tags.push(`<link rel="shortcut icon" href="/favicon.ico" />`);
+  }
 
   if (seo.ogImage) {
     tags.push(`<meta property="og:image" content="${escapeHtml(seo.ogImage)}" />`);
@@ -112,11 +130,12 @@ export async function onRequest(context) {
 
   // Ambil snapshot terbit dari Edge Cache (0 Read D1, fallback aman ke data statis)
   const { snapshot, cacheStatus } = await getPublicContentSnapshot();
+  const branding = getSiteBranding(snapshot);
   const seo = buildRouteSeoPayload(pathname, snapshot);
-  const headHtml = buildHeadInjectionHtml(seo);
+  const headHtml = buildHeadInjectionHtml(seo, branding);
   const noscriptBlock = `<noscript>${seo.noscriptHtml}</noscript>`;
 
-  const rewritten = new HTMLRewriter()
+  let rewriter = new HTMLRewriter()
     .on('head title', {
       element(el) {
         el.remove();
@@ -131,7 +150,28 @@ export async function onRequest(context) {
       element(el) {
         el.remove();
       },
-    })
+    });
+
+  if (branding.effectiveFaviconUrl) {
+    rewriter = rewriter
+      .on('head link[rel="icon"]', {
+        element(el) {
+          el.remove();
+        },
+      })
+      .on('head link[rel="shortcut icon"]', {
+        element(el) {
+          el.remove();
+        },
+      })
+      .on('head link[rel="apple-touch-icon"]', {
+        element(el) {
+          el.remove();
+        },
+      });
+  }
+
+  const rewritten = rewriter
     .on('head', {
       element(el) {
         el.append(headHtml, { html: true });

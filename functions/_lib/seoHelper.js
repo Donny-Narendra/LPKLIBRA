@@ -28,6 +28,11 @@ import {
   parseMarkdownBlocks,
   stripMarkdown,
 } from '../../src/lib/markdownText.js';
+import {
+  buildLogoUrl,
+  getSiteBranding,
+  SITE_BRANDING_SLUG,
+} from '../../src/lib/branding.js';
 
 export const SITE_ORIGIN = 'https://lpklibra.com';
 const PUBLISH_CACHE_NAMESPACE = 'public';
@@ -52,6 +57,7 @@ const EMPTY_PUBLIC_SNAPSHOT = {
   published: false,
   publish_version: 0,
   published_at: null,
+  branding: null,
   items: {
     blog: [],
     kreasi_alumni: [],
@@ -68,20 +74,39 @@ function toArray(value) {
   return Array.isArray(value) ? value : [];
 }
 
+function filterOutBranding(value) {
+  return toArray(value).filter((row) => row && row.slug !== SITE_BRANDING_SLUG);
+}
+
+function findBrandingInRawItems(rawItems) {
+  for (const value of Object.values(rawItems)) {
+    if (Array.isArray(value)) {
+      const found = value.find((row) => row && row.slug === SITE_BRANDING_SLUG);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
 function normalizeSnapshot(data) {
   const rawItems = data?.items && typeof data.items === 'object' ? data.items : {};
+  const branding =
+    data?.branding && typeof data.branding === 'object'
+      ? data.branding
+      : findBrandingInRawItems(rawItems);
   return {
     ...EMPTY_PUBLIC_SNAPSHOT,
     ...(data && typeof data === 'object' ? data : {}),
+    branding: branding || null,
     items: {
-      blog: toArray(rawItems.blog),
-      kreasi_alumni: toArray(rawItems.kreasi_alumni),
-      custom_project: toArray(rawItems.custom_project),
-      kit_robotika: toArray(rawItems.kit_robotika),
-      promo: toArray(rawItems.promo),
-      paket_harga: toArray(rawItems.paket_harga),
-      testimoni: toArray(rawItems.testimoni),
-      mitra_sekolah: toArray(rawItems.mitra_sekolah),
+      blog: filterOutBranding(rawItems.blog),
+      kreasi_alumni: filterOutBranding(rawItems.kreasi_alumni),
+      custom_project: filterOutBranding(rawItems.custom_project),
+      kit_robotika: filterOutBranding(rawItems.kit_robotika),
+      promo: filterOutBranding(rawItems.promo),
+      paket_harga: filterOutBranding(rawItems.paket_harga),
+      testimoni: filterOutBranding(rawItems.testimoni),
+      mitra_sekolah: filterOutBranding(rawItems.mitra_sekolah),
     },
   };
 }
@@ -446,7 +471,7 @@ export function resolveEffectivePublicData(snapshot) {
   };
 }
 
-function buildOrganizationSchema(googleReviewsUrl) {
+function buildOrganizationSchema(googleReviewsUrl, branding) {
   const sameAs = [
     SITE.links.maps,
     googleReviewsUrl,
@@ -454,11 +479,12 @@ function buildOrganizationSchema(googleReviewsUrl) {
     SITE.links.facebook,
   ].filter((u, idx, arr) => isSafeHttpsUrl(u) && arr.indexOf(u) === idx);
 
-  return {
+  const resolvedName = branding?.siteName || SITE.brandName;
+  const schema = {
     '@type': ['EducationalOrganization', 'LocalBusiness'],
     '@id': `${SITE_ORIGIN}/#organization`,
-    name: 'LPK Libra Computer Ngawi',
-    alternateName: SITE.brandName,
+    name: resolvedName,
+    alternateName: resolvedName === 'LPK Libra Computer Ngawi' ? SITE.brandName : 'LPK Libra Computer Ngawi',
     url: SITE_ORIGIN,
     foundingDate: '2007',
     telephone: '+62-856-3493-093',
@@ -489,6 +515,17 @@ function buildOrganizationSchema(googleReviewsUrl) {
     ],
     sameAs,
   };
+
+  if (branding?.logoUrl) {
+    const rawLogo = branding.logoUrl.startsWith('/')
+      ? `${SITE_ORIGIN}${branding.logoUrl}`
+      : buildLogoUrl(branding.logoUrl, 256);
+    if (rawLogo) {
+      schema.logo = rawLogo;
+    }
+  }
+
+  return schema;
 }
 
 function buildBreadcrumbSchema(items, id) {
@@ -672,7 +709,8 @@ export function buildRouteSeoPayload(pathname, snapshot) {
   const normPath = normalizePublicPath(pathname);
   const canonical = normPath === '/' ? `${SITE_ORIGIN}/` : `${SITE_ORIGIN}${normPath}`;
   const data = resolveEffectivePublicData(snapshot);
-  const orgSchema = buildOrganizationSchema(data.googleReviewsUrl);
+  const branding = getSiteBranding(snapshot);
+  const orgSchema = buildOrganizationSchema(data.googleReviewsUrl, branding);
 
   const firstPromoImage =
     data.promos.find((p) => isSafeImageUrl(p.image_url))?.image_url ||

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import BrandLogo from './BrandLogo';
 import { SITE, waUrl } from '../data/siteContent';
 
 export default function Footer() {
@@ -6,9 +7,9 @@ export default function Footer() {
     <footer id="lokasi" className="bg-navy-dark text-slate-300 border-t border-navy-primary">
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-12 grid md:grid-cols-4 gap-8">
         <div className="md:col-span-1">
-          <div className="font-display font-bold text-white text-xl mb-1">
-            {SITE.brandName}
-          </div>
+          <Link to="/" className="inline-block mb-2">
+            <BrandLogo variant="dark" size="md" />
+          </Link>
           <div className="text-xs font-medium text-amber-200 mb-2.5">
             {SITE.legalName} • Berdiri sejak 2007
           </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import BrandLogo from './BrandLogo';
 import { buildCloudinaryUrl, isCloudinaryUploadUrl } from '../lib/cloudinaryImage';
 import { portalPost } from '../lib/portalApi';
 import { clearD1AuditLog } from '../lib/d1AuditLog';
@@ -122,17 +123,14 @@ export default function PortalLayout({
           <Link
             to="/"
             title="Tinjau Beranda Publik"
-            className="flex items-center gap-2.5 group hover:opacity-95 transition"
+            className="block group hover:opacity-95 transition"
           >
-            <span className="w-9 h-9 rounded-xl bg-cta-terracotta text-white font-display font-extrabold text-sm flex items-center justify-center shadow-sm">
-              LL
-            </span>
-            <div>
-              <div className="font-display font-extrabold text-base leading-tight tracking-tight">
-                LPK Libra
-              </div>
-              <div className="text-[11px] text-white/70">Portal Akademik</div>
-            </div>
+            <BrandLogo
+              variant="dark"
+              size="md"
+              showTagline
+              taglineOverride="Portal Akademik"
+            />
           </Link>
         </div>
 

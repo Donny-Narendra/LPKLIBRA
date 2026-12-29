@@ -22,6 +22,8 @@ import {
   setPortalSession,
 } from './lib/portalStorage';
 import { ROLE_HOME_MAP } from './lib/syncEngine';
+import { syncDocumentFavicons, writeCachedSiteBranding } from './lib/branding';
+import { useSiteBranding } from './lib/publicContent';
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
@@ -114,6 +116,15 @@ function ProtectedPortalRoute({ allowedRole, sessionUser, onSessionResolved, chi
 
 export default function App() {
   const { pathname } = useLocation();
+  const siteBranding = useSiteBranding();
+
+  // Sinkronkan metadata branding ke cache lokal non-sensitif & perbarui <link rel="icon"> DOM saat navigasi SPA.
+  useEffect(() => {
+    if (!siteBranding) return;
+    writeCachedSiteBranding(siteBranding);
+    syncDocumentFavicons(siteBranding);
+  }, [siteBranding, pathname]);
+
   const isPortalRoute =
     pathname.startsWith('/portal') ||
     pathname === '/admin/profil' ||

@@ -1,10 +1,21 @@
-import { SITE } from '../data/siteContent';
+import { SITE } from '../data/siteContent.js';
+import {
+  buildCertificateLogoUrl,
+  DEFAULT_SITE_BRANDING,
+  getSiteBranding,
+  normalizeSiteBranding,
+  readCachedSiteBranding,
+  writeCachedSiteBranding,
+} from './branding.js';
 
 const TRACK_LABELS = {
   perkantoran: 'Perkantoran Modern',
   bisnis_erp: 'Aplikasi Bisnis & ERP',
   robotika: 'Robotika & Otomasi',
 };
+
+const LOGO_FETCH_TIMEOUT_MS = 4500;
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 function parseSnapshotSafe(raw) {
   if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
@@ -58,13 +69,175 @@ function clampTextToWidth(doc, text, maxWidthMm) {
   return `${clipped.trimEnd()}...`;
 }
 
+function parsePngDimensions(bytes) {
+  if (!(bytes instanceof Uint8Array) || bytes.length < 24) {
+    return null;
+  }
+  for (let i = 0; i < PNG_SIGNATURE.length; i += 1) {
+    if (bytes[i] !== PNG_SIGNATURE[i]) {
+      return null;
+    }
+  }
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const width = view.getUint32(16, false);
+  const height = view.getUint32(20, false);
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+    return null;
+  }
+  return { width, height };
+}
+
+function loadImageViaBrowserCanvas(url, timeoutMs = LOGO_FETCH_TIMEOUT_MS) {
+  if (typeof Image === 'undefined' || typeof document === 'undefined') {
+    return Promise.resolve(null);
+  }
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+
+    const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        resolve(null);
+      }
+    }, timeoutMs);
+
+    img.onload = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      const naturalWidth = img.naturalWidth || img.width || 0;
+      const naturalHeight = img.naturalHeight || img.height || 0;
+      if (naturalWidth <= 0 || naturalHeight <= 0) {
+        resolve(null);
+        return;
+      }
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = naturalWidth;
+        canvas.height = naturalHeight;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(null);
+          return;
+        }
+        ctx.drawImage(img, 0, 0);
+        const dataUrl = canvas.toDataURL('image/png');
+        resolve({
+          imageData: dataUrl,
+          naturalWidth,
+          naturalHeight,
+        });
+      } catch {
+        resolve(null);
+      }
+    };
+
+    img.onerror = () => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        resolve(null);
+      }
+    };
+
+    img.src = url;
+  });
+}
+
+async function fetchCertificateLogoAsset(rawLogoUrl, fetchImpl) {
+  const targetUrl = buildCertificateLogoUrl(rawLogoUrl);
+  if (!targetUrl) {
+    return null;
+  }
+
+  const doFetch = typeof fetchImpl === 'function' ? fetchImpl : typeof fetch === 'function' ? fetch : null;
+  if (doFetch) {
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), LOGO_FETCH_TIMEOUT_MS) : null;
+    try {
+      const response = await doFetch(targetUrl, {
+        mode: 'cors',
+        signal: controller?.signal,
+      });
+      if (response && response.ok) {
+        const buffer = await response.arrayBuffer();
+        const bytes = new Uint8Array(buffer);
+        const dims = parsePngDimensions(bytes);
+        if (dims) {
+          return {
+            imageData: bytes,
+            naturalWidth: dims.width,
+            naturalHeight: dims.height,
+          };
+        }
+      }
+    } catch {
+      // Lanjut fallback Image+Canvas bila di browser, atau kembalikan null (pakai lencana inisial).
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  return loadImageViaBrowserCanvas(targetUrl, LOGO_FETCH_TIMEOUT_MS);
+}
+
+/**
+ * Mengambil konfigurasi branding aktif dengan 0 Read D1:
+ * 1) Baca cache lokal non-sensitif.
+ * 2) Jika cache lokal belum terisi (mis. siswa langsung login ke /login -> /portal/siswa),
+ *    lakukan 1x fetch ringan ke endpoint Edge-cached publik `GET /api/public/content` (0 Read D1)
+ *    lalu simpan metadata branding ke cache lokal.
+ */
+export async function resolveCertificateBranding({ branding, fetchImpl } = {}) {
+  if (branding && typeof branding === 'object') {
+    return normalizeSiteBranding(branding);
+  }
+
+  const cached = readCachedSiteBranding();
+  if (cached) {
+    return cached;
+  }
+
+  const doFetch = typeof fetchImpl === 'function' ? fetchImpl : typeof fetch === 'function' ? fetch : null;
+  if (doFetch) {
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 3500) : null;
+    try {
+      const res = await doFetch('/api/public/content', {
+        headers: { Accept: 'application/json' },
+        signal: controller?.signal,
+      });
+      if (res && res.ok) {
+        const payload = await res.json();
+        const resolved = getSiteBranding(payload);
+        writeCachedSiteBranding(resolved);
+        return resolved;
+      }
+    } catch {
+      // Fallback aman ke default statis tanpa memblokir pembuatan PDF.
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  return { ...DEFAULT_SITE_BRANDING };
+}
+
 export function buildCertificateVerifyUrl(certNumber) {
   const baseDomain = String(SITE.domain || 'https://lpklibra.com').replace(/\/+$/, '');
   const normalized = String(certNumber || '').trim().toUpperCase();
   return `${baseDomain}/cek-sertifikat?nomor=${encodeURIComponent(normalized)}`;
 }
 
-export async function downloadCertificatePdf(cert) {
+/**
+ * Merakit dokumen jsPDF E-Sertifikat lengkap dengan kop logo branding proporsional
+ * (atau lencana vektor inisial otomatis saat logo kosong/gagal muat), nomor unik,
+ * modul kompetensi, serta QR Code & tautan verifikasi online.
+ */
+export async function buildCertificatePdf(cert, options = {}) {
   if (!cert || !cert.cert_number) {
     throw new Error('Data sertifikat tidak lengkap untuk dirakit menjadi PDF.');
   }
@@ -90,10 +263,15 @@ export async function downloadCertificatePdf(cert) {
   const issuedDateText = formatIssuedDateId(cert.issued_at || snapshot.issued_at);
   const verifyUrl = buildCertificateVerifyUrl(certNumber);
 
-  // Dynamic import agar 0 byte jspdf & qrcode masuk ke bundle awal halaman publik.
-  const [{ jsPDF }, QRCodeModule] = await Promise.all([
+  // Resolusi branding (0 Read D1) & muat pustaka PDF + QR + logo secara paralel.
+  const branding = await resolveCertificateBranding(options);
+
+  const [{ jsPDF }, QRCodeModule, logoAsset] = await Promise.all([
     import('jspdf'),
     import('qrcode'),
+    branding.logoUrl
+      ? fetchCertificateLogoAsset(branding.logoUrl, options.fetchImpl)
+      : Promise.resolve(null),
   ]);
   const QRCode = QRCodeModule.default || QRCodeModule;
 
@@ -134,29 +312,100 @@ export async function downloadCertificatePdf(cert) {
   doc.rect(11.5, 11.5, pageW - 23, 3.2, 'F');
   doc.rect(11.5, pageH - 14.7, pageW - 23, 2.2, 'F');
 
-  // Ornamen sudut tipis navy
+  // Ornamen sudut tipis terakota
   doc.setDrawColor(217, 107, 39);
   doc.setLineWidth(0.6);
   doc.line(15, 18, 28, 18);
   doc.line(pageW - 28, 18, pageW - 15, 18);
 
-  // Header Lembaga
+  // =========================================================================
+  // KOP LEMBAGA (Logo Proporsional Anti-Gepeng / Lencana Vektor Inisial + Teks)
+  // =========================================================================
+  const headerName = (branding.siteName || DEFAULT_SITE_BRANDING.siteName).trim();
+  const headerNameUpper = headerName.toUpperCase();
+  const headerTagline = branding.tagline || `${SITE.legalName || 'LKP Libra Computer Ngawi'}  |  Est. 2007`;
+  const headerAddress = `${SITE.address}  |  ${SITE.landmark}`;
+
+  const maxLogoW = 26;
+  const maxLogoH = 15.5;
+  let logoDrawW = 13.5;
+  let logoDrawH = 13.5;
+  let logoRendered = false;
+
+  if (logoAsset && logoAsset.naturalWidth > 0 && logoAsset.naturalHeight > 0) {
+    const scale = Math.min(maxLogoW / logoAsset.naturalWidth, maxLogoH / logoAsset.naturalHeight);
+    logoDrawW = Math.max(6, logoAsset.naturalWidth * scale);
+    logoDrawH = Math.max(6, logoAsset.naturalHeight * scale);
+  }
+
+  const maxTextBlockW = 188;
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(16);
-  doc.setTextColor(27, 54, 93);
-  doc.text('LPK LIBRA NGAWI', centerX, 24.5, { align: 'center' });
+  doc.setFontSize(15.5);
+  const clampedName = clampTextToWidth(doc, headerNameUpper, maxTextBlockW);
+  const nameTextW = doc.getTextWidth(clampedName);
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.8);
-  doc.setTextColor(217, 107, 39);
-  doc.text(`${SITE.legalName || 'LKP Libra Computer Ngawi'}  |  Est. 2007`, centerX, 29.8, {
-    align: 'center',
-  });
+  doc.setFontSize(8.6);
+  const clampedTagline = clampTextToWidth(doc, headerTagline, maxTextBlockW);
+  const taglineTextW = doc.getTextWidth(clampedTagline);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.8);
+  doc.setFontSize(7.6);
+  const clampedAddress = clampTextToWidth(doc, headerAddress, maxTextBlockW);
+  const addressTextW = doc.getTextWidth(clampedAddress);
+
+  const textBlockW = Math.max(nameTextW, taglineTextW, addressTextW);
+  const kopGap = 5;
+  const kopTotalW = logoDrawW + kopGap + textBlockW;
+  const kopStartX = Math.max(20, centerX - kopTotalW / 2);
+  const kopBoxCenterY = 26.5;
+
+  if (logoAsset) {
+    try {
+      const imgY = kopBoxCenterY - logoDrawH / 2;
+      doc.addImage(logoAsset.imageData, 'PNG', kopStartX, imgY, logoDrawW, logoDrawH);
+      logoRendered = true;
+    } catch {
+      logoRendered = false;
+    }
+  }
+
+  if (!logoRendered) {
+    // Fallback anti-gagal: lencana vektor inisial huruf pertama nama lembaga
+    const badgeSize = 13.5;
+    const badgeX = kopStartX + (logoDrawW - badgeSize) / 2;
+    const badgeY = kopBoxCenterY - badgeSize / 2;
+    const initialLetter = headerName.charAt(0).toUpperCase() || 'L';
+
+    doc.setFillColor(27, 54, 93);
+    doc.setDrawColor(217, 107, 39);
+    doc.setLineWidth(0.55);
+    doc.roundedRect(badgeX, badgeY, badgeSize, badgeSize, 2.4, 2.4, 'FD');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(14);
+    doc.setTextColor(255, 255, 255);
+    doc.text(initialLetter, badgeX + badgeSize / 2, badgeY + badgeSize / 2 + 1.8, {
+      align: 'center',
+    });
+  }
+
+  const textStartX = kopStartX + logoDrawW + kopGap;
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(15.5);
+  doc.setTextColor(27, 54, 93);
+  doc.text(clampedName, textStartX, 23.8);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.6);
+  doc.setTextColor(217, 107, 39);
+  doc.text(clampedTagline, textStartX, 29.1);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.6);
   doc.setTextColor(71, 85, 105);
-  doc.text(`${SITE.address}  |  ${SITE.landmark}`, centerX, 34.4, { align: 'center' });
+  doc.text(clampedAddress, textStartX, 33.6);
 
   // Garis pemisah header
   doc.setDrawColor(231, 225, 214);
@@ -255,7 +504,6 @@ export async function downloadCertificatePdf(cert) {
     const leftX = boxX + 7;
     const rightX = leftX + colW + colGap;
 
-    // Garis pemisah antar kolom jika lebih dari 4 modul
     if (modules.length > 4) {
       doc.setDrawColor(231, 225, 214);
       doc.setLineWidth(0.3);
@@ -284,7 +532,11 @@ export async function downloadCertificatePdf(cert) {
       doc.setTextColor(46, 125, 91);
       doc.text(scoreText, colX + colW, rowY, { align: 'right' });
 
-      if (rowIdx < 3 && idx + 1 < modules.length && Math.floor((idx + 1) / 4) === Math.floor(idx / 4)) {
+      if (
+        rowIdx < 3 &&
+        idx + 1 < modules.length &&
+        Math.floor((idx + 1) / 4) === Math.floor(idx / 4)
+      ) {
         doc.setDrawColor(243, 239, 232);
         doc.setLineWidth(0.25);
         doc.line(colX, rowY + 1.8, colX + colW, rowY + 1.8);
@@ -295,7 +547,7 @@ export async function downloadCertificatePdf(cert) {
     doc.setFontSize(8.5);
     doc.setTextColor(71, 85, 105);
     doc.text(
-      'Seluruh standar kompetensi resmi program pelatihan LPK Libra Ngawi telah dipenuhi.',
+      `Seluruh standar kompetensi resmi program pelatihan ${headerName} telah dipenuhi.`,
       centerX,
       boxY + 21.5,
       { align: 'center' }
@@ -338,7 +590,7 @@ export async function downloadCertificatePdf(cert) {
   doc.setFontSize(7.2);
   doc.setTextColor(100, 116, 139);
   doc.text(
-    'Dokumen ini diterbitkan secara elektronik oleh LPK Libra Ngawi dan dirakit di perangkat Anda.',
+    `Dokumen ini diterbitkan secara elektronik oleh ${headerName} dan dirakit di perangkat Anda.`,
     26,
     footerBaseY + 32
   );
@@ -362,9 +614,27 @@ export async function downloadCertificatePdf(cert) {
     align: 'center',
   });
 
-  const safeFileCode = certNumber.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'RESMI';
+  const safeFileCode =
+    certNumber.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'RESMI';
   const fileName = `Sertifikat-LPK-Libra-${safeFileCode}.pdf`;
-  doc.save(fileName);
 
-  return { fileName, verifyUrl };
+  return {
+    doc,
+    fileName,
+    verifyUrl,
+    branding,
+    logoRendered,
+    usedFallbackBadge: !logoRendered,
+  };
+}
+
+export async function downloadCertificatePdf(cert, options = {}) {
+  const result = await buildCertificatePdf(cert, options);
+  result.doc.save(result.fileName);
+  return {
+    fileName: result.fileName,
+    verifyUrl: result.verifyUrl,
+    logoRendered: result.logoRendered,
+    usedFallbackBadge: result.usedFallbackBadge,
+  };
 }

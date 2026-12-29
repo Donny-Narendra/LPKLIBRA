@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { NAV_LINKS, SITE } from '../data/siteContent';
+import BrandLogo from './BrandLogo';
+import { NAV_LINKS } from '../data/siteContent';
 import { buildCloudinaryUrl, isCloudinaryUploadUrl } from '../lib/cloudinaryImage';
 import { readPortalDisplaySession } from '../lib/portalStorage';
 import { ROLE_HOME_MAP } from '../lib/syncEngine';
@@ -27,18 +28,8 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-warm-border">
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-        <Link to="/" className="flex items-center gap-2.5 shrink-0">
-          <span className="w-9 h-9 rounded-lg bg-navy-primary text-white flex items-center justify-center font-display font-extrabold text-lg">
-            L
-          </span>
-          <div className="leading-tight">
-            <div className="font-display font-bold text-navy-primary text-base sm:text-lg">
-              {SITE.brandName}
-            </div>
-            <div className="text-[11px] text-slate-500 hidden sm:block">
-              {SITE.subtitle}
-            </div>
-          </div>
+        <Link to="/" className="flex items-center gap-2.5 shrink-0 min-w-0">
+          <BrandLogo showTagline size="md" />
         </Link>
 
         <nav

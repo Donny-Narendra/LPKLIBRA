@@ -5,6 +5,7 @@
  */
 
 import { getEdgeJsonCache } from '../../_lib/edgeCache.js';
+import { SITE_BRANDING_SLUG } from '../../../src/lib/branding.js';
 
 const PUBLISH_CACHE_NAMESPACE = 'public';
 const PUBLISH_CACHE_KEY = 'contents_v1';
@@ -13,6 +14,7 @@ const EMPTY_PUBLIC_SNAPSHOT = {
   published: false,
   publish_version: 0,
   published_at: null,
+  branding: null,
   items: {
     blog: [],
     kreasi_alumni: [],
@@ -25,20 +27,41 @@ const EMPTY_PUBLIC_SNAPSHOT = {
   },
 };
 
+function filterOutBranding(list) {
+  if (!Array.isArray(list)) return [];
+  return list.filter((row) => row && row.slug !== SITE_BRANDING_SLUG);
+}
+
+function findBrandingInItems(rawItems) {
+  for (const value of Object.values(rawItems)) {
+    if (Array.isArray(value)) {
+      const found = value.find((row) => row && row.slug === SITE_BRANDING_SLUG);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
 function withNormalizedItems(data) {
   const rawItems = data?.items && typeof data.items === 'object' ? data.items : {};
+  const branding =
+    data?.branding && typeof data.branding === 'object'
+      ? data.branding
+      : findBrandingInItems(rawItems);
+
   return {
     ...EMPTY_PUBLIC_SNAPSHOT,
     ...data,
+    branding: branding || null,
     items: {
-      blog: Array.isArray(rawItems.blog) ? rawItems.blog : [],
-      kreasi_alumni: Array.isArray(rawItems.kreasi_alumni) ? rawItems.kreasi_alumni : [],
-      custom_project: Array.isArray(rawItems.custom_project) ? rawItems.custom_project : [],
-      kit_robotika: Array.isArray(rawItems.kit_robotika) ? rawItems.kit_robotika : [],
-      promo: Array.isArray(rawItems.promo) ? rawItems.promo : [],
-      paket_harga: Array.isArray(rawItems.paket_harga) ? rawItems.paket_harga : [],
-      testimoni: Array.isArray(rawItems.testimoni) ? rawItems.testimoni : [],
-      mitra_sekolah: Array.isArray(rawItems.mitra_sekolah) ? rawItems.mitra_sekolah : [],
+      blog: filterOutBranding(rawItems.blog),
+      kreasi_alumni: filterOutBranding(rawItems.kreasi_alumni),
+      custom_project: filterOutBranding(rawItems.custom_project),
+      kit_robotika: filterOutBranding(rawItems.kit_robotika),
+      promo: filterOutBranding(rawItems.promo),
+      paket_harga: filterOutBranding(rawItems.paket_harga),
+      testimoni: filterOutBranding(rawItems.testimoni),
+      mitra_sekolah: filterOutBranding(rawItems.mitra_sekolah),
     },
   };
 }

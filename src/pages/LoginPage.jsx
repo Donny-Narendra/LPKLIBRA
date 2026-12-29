@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import BrandLogo from '../components/BrandLogo';
 import { portalPost } from '../lib/portalApi';
 import { clearAllPortalCaches, setPortalSession } from '../lib/portalStorage';
 import { ROLE_HOME_MAP } from '../lib/syncEngine';
@@ -196,6 +197,11 @@ export default function LoginPage({ onLoginSuccess }) {
     <div className="py-12 sm:py-20">
       <div className="max-w-[460px] mx-auto px-4 sm:px-6">
         <div className="bg-white border border-warm-border rounded-2xl p-6 sm:p-8 shadow-sm">
+          <div className="mb-5 pb-4 border-b border-warm-border">
+            <Link to="/" className="inline-block">
+              <BrandLogo showTagline size="md" />
+            </Link>
+          </div>
           {mode === 'login' && (
             <>
               <div className="inline-block bg-navy-soft text-navy-primary text-xs font-semibold px-3 py-1 rounded-full mb-3">

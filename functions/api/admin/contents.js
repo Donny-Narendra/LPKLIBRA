@@ -184,7 +184,7 @@ export async function onRequestGet({ request, env }) {
   const limit = clampLimit(url.searchParams.get('limit'));
   const offset = (page - 1) * limit;
 
-  const whereClauses = [];
+  const whereClauses = ["slug != 'site-branding'"];
   const binds = [];
 
   if (rawType.length > 0) {
